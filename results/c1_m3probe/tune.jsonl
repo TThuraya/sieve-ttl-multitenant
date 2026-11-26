@@ -1,0 +1,20 @@
+{"cluster": 50, "size": 0.25, "variant": "g.25 adapt", "params": "refresh=1,ghost=0.25,reap-max=16", "miss": 0.767812, "illegal": 0, "sec": 3.73, "expired_frac": null, "reaped": null}
+{"cluster": 50, "size": 0.25, "variant": "g1 adapt", "params": "refresh=1,ghost=1,reap-max=16", "miss": 0.779328, "illegal": 0, "sec": 4.17, "expired_frac": null, "reaped": null}
+{"cluster": 50, "size": 0.25, "variant": "g1", "params": "refresh=1,ghost=1", "miss": 0.780488, "illegal": 0, "sec": 4.26, "expired_frac": null, "reaped": null}
+{"cluster": 50, "size": 0.25, "variant": "g2", "params": "refresh=1,ghost=2", "miss": 0.788322, "illegal": 0, "sec": 4.36, "expired_frac": null, "reaped": null}
+{"cluster": 26, "size": 0.25, "variant": "g.25 adapt", "params": "refresh=1,ghost=0.25,reap-max=16", "miss": 0.6145, "illegal": 0, "sec": 6.48, "expired_frac": null, "reaped": null}
+{"cluster": 26, "size": 0.25, "variant": "g1 adapt", "params": "refresh=1,ghost=1,reap-max=16", "miss": 0.611223, "illegal": 0, "sec": 6.7, "expired_frac": null, "reaped": null}
+{"cluster": 26, "size": 0.25, "variant": "g1", "params": "refresh=1,ghost=1", "miss": 0.611704, "illegal": 0, "sec": 7.03, "expired_frac": null, "reaped": null}
+{"cluster": 26, "size": 0.25, "variant": "g2", "params": "refresh=1,ghost=2", "miss": 0.611708, "illegal": 0, "sec": 7.07, "expired_frac": null, "reaped": null}
+{"cluster": 4, "size": 0.25, "variant": "g.25 adapt", "params": "refresh=1,ghost=0.25,reap-max=16", "miss": 0.312144, "illegal": 0, "sec": 18.38, "expired_frac": null, "reaped": null}
+{"cluster": 4, "size": 0.25, "variant": "g1 adapt", "params": "refresh=1,ghost=1,reap-max=16", "miss": 0.305244, "illegal": 0, "sec": 19.4, "expired_frac": null, "reaped": null}
+{"cluster": 4, "size": 0.25, "variant": "g1", "params": "refresh=1,ghost=1", "miss": 0.305269, "illegal": 0, "sec": 19.04, "expired_frac": null, "reaped": null}
+{"cluster": 4, "size": 0.25, "variant": "g2", "params": "refresh=1,ghost=2", "miss": 0.295331, "illegal": 0, "sec": 19.01, "expired_frac": null, "reaped": null}
+{"cluster": 42, "size": 0.25, "variant": "g.25 adapt", "params": "refresh=1,ghost=0.25,reap-max=16", "miss": 0.101413, "illegal": 0, "sec": 10.49, "expired_frac": null, "reaped": null}
+{"cluster": 42, "size": 0.25, "variant": "g1 adapt", "params": "refresh=1,ghost=1,reap-max=16", "miss": 0.093723, "illegal": 0, "sec": 10.9, "expired_frac": null, "reaped": null}
+{"cluster": 42, "size": 0.25, "variant": "g2", "params": "refresh=1,ghost=2", "miss": 0.092533, "illegal": 0, "sec": 10.81, "expired_frac": null, "reaped": null}
+{"cluster": 42, "size": 0.25, "variant": "g1", "params": "refresh=1,ghost=1", "miss": 0.093687, "illegal": 0, "sec": 11.02, "expired_frac": null, "reaped": null}
+{"cluster": 4, "size": 0.1, "variant": "g.25 adapt", "params": "refresh=1,ghost=0.25,reap-max=16", "miss": 0.384834, "illegal": 0, "sec": 16.63, "expired_frac": null, "reaped": null}
+{"cluster": 4, "size": 0.1, "variant": "g1", "params": "refresh=1,ghost=1", "miss": 0.369244, "illegal": 0, "sec": 17.31, "expired_frac": null, "reaped": null}
+{"cluster": 4, "size": 0.1, "variant": "g1 adapt", "params": "refresh=1,ghost=1,reap-max=16", "miss": 0.370264, "illegal": 0, "sec": 17.45, "expired_frac": null, "reaped": null}
+{"cluster": 4, "size": 0.1, "variant": "g2", "params": "refresh=1,ghost=2", "miss": 0.365602, "illegal": 0, "sec": 17.3, "expired_frac": null, "reaped": null}

@@ -1,0 +1,35 @@
+competitor,group,view,points,competitor_mean_miss,ours_mean_miss,mean_abs_reduction_pct_points,mean_rel_reduction_pct,median_rel_reduction_pct,worst_rel_reduction_pct,best_rel_reduction_pct,ours_better,tie(|d|<=0.05%),ours_worse
+B-LRU,paper-baseline,A: native lazy expiry,32,0.2859,0.2777,+0.82,+7.04,+8.65,-22.23,+42.09,25,0,7
+CLOCK,paper-baseline,A: native lazy expiry,32,0.2765,0.2777,-0.11,+1.40,+1.06,-20.37,+17.92,22,1,9
+FIFO,paper-baseline,A: native lazy expiry,32,0.2912,0.2777,+1.35,+7.01,+3.22,-14.56,+31.01,22,3,7
+GhostSIEVE (Stanford),competitor,A: native lazy expiry,32,0.2732,0.2777,-0.45,+0.55,+1.59,-20.46,+18.90,19,0,13
+Hyperbolic,paper-baseline,A: native lazy expiry,32,0.2837,0.2777,+0.60,+4.51,+3.75,-11.13,+17.87,25,0,7
+LHD,paper-baseline,A: native lazy expiry,32,0.2515,0.2777,-2.61,-8.26,-5.04,-31.48,+3.24,9,1,22
+LRU,paper-baseline,A: native lazy expiry,32,0.2768,0.2777,-0.09,+1.10,+0.62,-20.08,+17.30,19,3,10
+Length-aware SIEVE (Tanvir&Kesidis),competitor,A: native lazy expiry,32,0.3166,0.2777,+3.89,+10.96,+3.12,-22.17,+80.21,27,0,5
+Randomized SIEVE (approx.),competitor,A: native lazy expiry,32,0.2759,0.2777,-0.18,+1.49,+3.10,-16.48,+14.48,24,0,8
+SIEVE,sieve,A: native lazy expiry,32,0.3505,0.2777,+7.28,+17.58,+9.36,+0.04,+65.86,31,1,0
+SIEVE-k (Brooker),competitor,A: native lazy expiry,32,0.3528,0.2777,+7.52,+18.03,+11.07,-4.35,+65.86,30,0,2
+SR-SIEVE (reconstr.),competitor,A: native lazy expiry,32,0.2733,0.2777,-0.44,+0.41,+1.66,-20.36,+11.40,19,0,13
+TwoQ,paper-baseline,A: native lazy expiry,31,0.2811,0.2797,+0.14,+1.61,+2.32,-20.53,+14.67,22,2,7
+TwoQ-SIEVE (SIEVE paper),competitor,A: native lazy expiry,31,0.3130,0.2797,+3.34,+8.72,+6.19,-8.83,+32.39,25,2,4
+ARC,paper-baseline,B: uniform refresh in place,32,0.2800,0.2777,+0.23,+2.88,+3.82,-17.33,+18.47,24,0,8
+ARC-SIEVE (SIEVE paper),competitor,B: uniform refresh in place,32,0.3017,0.2777,+2.41,+4.67,+3.22,-12.49,+32.23,24,1,7
+B-LRU,paper-baseline,B: uniform refresh in place,32,0.2858,0.2777,+0.82,+7.01,+8.67,-22.23,+42.09,25,0,7
+CACHEUS,paper-baseline,B: uniform refresh in place,32,0.2721,0.2777,-0.56,+0.76,+3.55,-21.97,+21.02,21,1,10
+CLOCK,paper-baseline,B: uniform refresh in place,32,0.2764,0.2777,-0.13,+1.34,+0.93,-20.32,+17.91,22,1,9
+FIFO,paper-baseline,B: uniform refresh in place,32,0.2936,0.2777,+1.60,+8.71,+4.98,-12.76,+31.01,27,0,5
+GhostSIEVE (Stanford),competitor,B: uniform refresh in place,32,0.2684,0.2777,-0.93,-1.61,-0.06,-24.41,+18.34,16,0,16
+Hyperbolic,paper-baseline,B: uniform refresh in place,32,0.2819,0.2777,+0.42,+3.23,+2.32,-16.45,+16.32,22,1,9
+LHD,paper-baseline,B: uniform refresh in place,32,0.2605,0.2777,-1.72,-4.77,-2.58,-31.08,+14.11,13,1,18
+LRU,paper-baseline,B: uniform refresh in place,32,0.2768,0.2777,-0.09,+1.10,+0.62,-20.06,+17.19,18,4,10
+LeCaR,paper-baseline,B: uniform refresh in place,32,0.2720,0.2777,-0.57,-0.42,+0.29,-20.65,+10.89,18,1,13
+Length-aware SIEVE (Tanvir&Kesidis),competitor,B: uniform refresh in place,32,0.3060,0.2777,+2.83,+9.76,+3.14,-23.53,+75.01,24,0,8
+Randomized SIEVE (approx.),competitor,B: uniform refresh in place,32,0.2760,0.2777,-0.16,+0.67,+1.60,-18.25,+14.05,23,0,9
+S3-FIFO,paper-baseline,B: uniform refresh in place,32,0.2697,0.2777,-0.79,-2.58,+0.38,-19.40,+9.72,17,0,15
+SIEVE,sieve,B: uniform refresh in place,32,0.2980,0.2777,+2.03,+3.46,+1.42,-9.29,+31.93,23,3,6
+SIEVE-k (Brooker),competitor,B: uniform refresh in place,32,0.3019,0.2777,+2.42,+3.91,+1.77,-8.43,+35.04,22,0,10
+SR-SIEVE (reconstr.),competitor,B: uniform refresh in place,32,0.2683,0.2777,-0.94,-1.94,+0.10,-24.61,+6.10,17,0,15
+TinyLFU,paper-baseline,B: uniform refresh in place,32,0.2717,0.2777,-0.60,-2.10,-1.06,-22.32,+16.43,15,0,17
+TwoQ,paper-baseline,B: uniform refresh in place,32,0.2724,0.2777,-0.53,-1.09,+1.34,-20.19,+12.45,20,0,12
+TwoQ-SIEVE (SIEVE paper),competitor,B: uniform refresh in place,32,0.2890,0.2777,+1.13,+1.61,+2.64,-19.69,+23.47,22,0,10

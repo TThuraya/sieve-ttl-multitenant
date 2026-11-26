@@ -1,0 +1,4 @@
+SieveTTL               mean 12.50 MQPS (runs: 11.77 12.51 13.22)
+SieveTTL-k1-adaptive   mean 11.64 MQPS (runs: 11.49 11.50 11.94)
+Sieve                  mean 10.50 MQPS (runs: 11.39 11.59 8.53)
+SieveTTL-k0            mean 12.13 MQPS (runs: 11.30 12.35 12.75)

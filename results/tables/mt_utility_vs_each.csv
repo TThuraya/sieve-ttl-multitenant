@@ -1,0 +1,20 @@
+competitor,group,points,mean_rel_overall_miss_reduction_pct,ours_more_efficient,ours_less_efficient,mean_worst_harm_reduction_pp,ours_fairer,ours_less_fair
+ARC,paper-baseline,58,+15.22,53,5,+5.87,48,10
+ARC-SIEVE (SIEVE paper),competitor,58,+10.20,41,17,+6.51,40,16
+B-LRU,paper-baseline,58,+21.86,55,3,+8.13,53,4
+CACHEUS,paper-baseline,58,+12.65,47,11,+4.37,48,10
+CLOCK,paper-baseline,58,+17.55,52,6,+5.47,46,9
+FIFO,paper-baseline,58,+29.11,56,2,+8.35,56,2
+GhostSIEVE (Stanford),competitor,58,+7.05,35,23,+3.17,38,20
+Hyperbolic,paper-baseline,58,+17.85,53,5,+5.66,46,10
+LHD,paper-baseline,58,-13.94,9,49,-0.24,23,31
+LRU,paper-baseline,58,+18.19,53,5,+5.17,45,12
+LeCaR,paper-baseline,58,+11.22,46,11,+3.69,39,15
+Length-aware SIEVE (Tanvir&Kesidis),competitor,58,+4.06,30,27,+2.20,39,14
+S3-FIFO,paper-baseline,58,+3.53,29,29,+3.09,38,20
+SIEVE,sieve,58,+9.32,37,21,+4.94,42,16
+SIEVE-k (Brooker),competitor,58,+9.09,37,21,+5.72,43,14
+SR-SIEVE (reconstr.),competitor,58,+7.12,35,23,+3.18,38,20
+TinyLFU,paper-baseline,58,+1.67,25,32,+3.19,36,22
+TwoQ,paper-baseline,58,+6.85,32,25,+3.92,38,20
+TwoQ-SIEVE (SIEVE paper),competitor,58,+6.59,29,29,+4.54,36,22

@@ -1,0 +1,1 @@
+{"trace":"traces/bin/cluster6.bin","requests":60000000,"reads":58450855,"writes":1549145,"writes_with_ttl":1549145,"span_s":5928,"objects_written":445643,"footprint_bytes":447662724,"peak_live_bytes":171657107,"mean_live_bytes":156037204,"ttl_p10":492,"ttl_p50":543,"ttl_p90":595,"ttl_max":172741}

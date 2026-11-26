@@ -1,0 +1,1279 @@
+cluster,size_frac_of_peak_live,cap_bytes,algorithm,group,view,miss_ratio,illegal_hits,refreshed,driver_expired,seconds,valid
+4,0.1,20303785,ARC-SIEVE (SIEVE paper),competitor,refresh,0.353622,0,2593945,0,72.17,1
+4,0.1,20303785,GhostSIEVE (Stanford),competitor,native,0.334277,0,0,0,39.85,1
+4,0.1,20303785,GhostSIEVE (Stanford),competitor,refresh,0.325025,0,1721077,0,44.51,1
+4,0.1,20303785,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.365973,0,0,0,39.2,1
+4,0.1,20303785,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.359079,0,4937783,0,37.58,1
+4,0.1,20303785,Randomized SIEVE (approx.),competitor,native,0.339918,0,0,0,209.96,1
+4,0.1,20303785,Randomized SIEVE (approx.),competitor,refresh,0.331522,0,1696189,0,217.54,1
+4,0.1,20303785,SIEVE-k (Brooker),competitor,native,0.506765,0,0,0,29.01,1
+4,0.1,20303785,SIEVE-k (Brooker),competitor,refresh,0.362906,0,2563611,0,35.52,1
+4,0.1,20303785,SR-SIEVE (reconstr.),competitor,native,0.334366,0,0,0,38.8,1
+4,0.1,20303785,SR-SIEVE (reconstr.),competitor,refresh,0.325283,0,1721309,0,47.54,1
+4,0.1,20303785,TwoQ-SIEVE (SIEVE paper),competitor,native,0.466524,0,0,0,65.97,1
+4,0.1,20303785,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.343265,0,2195621,0,54.08,1
+4,0.1,20303785,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.359143,0,0,0,12.44,1
+4,0.1,20303785,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.324725,0,0,0,16.65,1
+4,0.1,20303785,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.38566,0,0,0,16.1,1
+4,0.1,20303785,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.466666,0,0,0,19.94,1
+4,0.1,20303785,SIEVE-TTL k=1 (ours),ours,native,0.477254,0,0,0,29.71,1
+4,0.1,20303785,SIEVE-TTL k=4 (ours),ours,native,0.477135,0,0,0,31.61,1
+4,0.1,20303785,ARC,paper-baseline,refresh,0.346198,0,924499,0,51.15,1
+4,0.1,20303785,B-LRU,paper-baseline,native,0.347593,0,0,0,18.48,1
+4,0.1,20303785,B-LRU,paper-baseline,refresh,0.347679,0,874637,0,19.58,1
+4,0.1,20303785,CACHEUS,paper-baseline,refresh,0.33211,0,1152685,0,181.87,1
+4,0.1,20303785,CLOCK,paper-baseline,native,0.356783,0,0,0,18.09,1
+4,0.1,20303785,CLOCK,paper-baseline,refresh,0.356452,0,856443,0,20.19,1
+4,0.1,20303785,FIFO,paper-baseline,native,0.391986,0,0,0,13.27,1
+4,0.1,20303785,FIFO,paper-baseline,refresh,0.391986,0,0,0,16.82,1
+4,0.1,20303785,Hyperbolic,paper-baseline,native,0.391852,0,0,0,101.37,1
+4,0.1,20303785,Hyperbolic,paper-baseline,refresh,0.369551,0,1113705,0,102.16,1
+4,0.1,20303785,LHD,paper-baseline,native,0.312696,0,0,3078615,127.2,1
+4,0.1,20303785,LHD,paper-baseline,refresh,0.322647,0,4481775,0,145.76,1
+4,0.1,20303785,LRU,paper-baseline,native,0.3552,0,0,0,18.08,1
+4,0.1,20303785,LRU,paper-baseline,refresh,0.355339,0,735903,0,20.58,1
+4,0.1,20303785,LeCaR,paper-baseline,refresh,0.351473,0,878126,0,49.51,1
+4,0.1,20303785,S3-FIFO,paper-baseline,refresh,0.325771,0,1935616,0,90.78,1
+4,0.1,20303785,TinyLFU,paper-baseline,refresh,0.321827,0,2087655,0,62.49,1
+4,0.1,20303785,TwoQ,paper-baseline,native,0.340664,0,0,0,52.97,1
+4,0.1,20303785,TwoQ,paper-baseline,refresh,0.329051,0,1639623,0,56.08,1
+4,0.1,20303785,SIEVE,sieve,native,0.502405,0,0,0,27.8,1
+4,0.1,20303785,SIEVE,sieve,refresh,0.359142,0,2471359,0,31.77,1
+4,0.25,50759464,ARC-SIEVE (SIEVE paper),competitor,refresh,0.28961,0,4499841,0,53.26,1
+4,0.25,50759464,GhostSIEVE (Stanford),competitor,native,0.269636,0,0,0,20.7,1
+4,0.25,50759464,GhostSIEVE (Stanford),competitor,refresh,0.261056,0,3664400,0,20.15,1
+4,0.25,50759464,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.320637,0,0,0,24.07,1
+4,0.25,50759464,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.319476,0,6870222,0,26.3,1
+4,0.25,50759464,Randomized SIEVE (approx.),competitor,native,0.268034,0,0,0,78.57,1
+4,0.25,50759464,Randomized SIEVE (approx.),competitor,refresh,0.264032,0,3666020,0,89.1,1
+4,0.25,50759464,SIEVE-k (Brooker),competitor,native,0.498082,0,0,0,14.76,1
+4,0.25,50759464,SIEVE-k (Brooker),competitor,refresh,0.294941,0,4416104,0,14.55,1
+4,0.25,50759464,SR-SIEVE (reconstr.),competitor,native,0.269832,0,0,0,29.52,1
+4,0.25,50759464,SR-SIEVE (reconstr.),competitor,refresh,0.261288,0,3663185,0,29.35,1
+4,0.25,50759464,TwoQ-SIEVE (SIEVE paper),competitor,native,0.379951,0,0,0,48.98,1
+4,0.25,50759464,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.269801,0,3964874,0,44.99,1
+4,0.25,50759464,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.285806,0,0,0,14.94,1
+4,0.25,50759464,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.261322,0,0,0,17.12,1
+4,0.25,50759464,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.312211,0,0,0,18.8,1
+4,0.25,50759464,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.345507,0,0,0,23.3,1
+4,0.25,50759464,SIEVE-TTL k=1 (ours),ours,native,0.355369,0,0,0,31.82,1
+4,0.25,50759464,SIEVE-TTL k=4 (ours),ours,native,0.354087,0,0,0,51.24,1
+4,0.25,50759464,ARC,paper-baseline,refresh,0.266088,0,3092647,0,26.84,1
+4,0.25,50759464,B-LRU,paper-baseline,native,0.265854,0,0,0,17.71,1
+4,0.25,50759464,B-LRU,paper-baseline,refresh,0.265852,0,2915922,0,18.13,1
+4,0.25,50759464,CACHEUS,paper-baseline,refresh,0.262152,0,3058862,0,73.42,1
+4,0.25,50759464,CLOCK,paper-baseline,native,0.259377,0,0,0,18.22,1
+4,0.25,50759464,CLOCK,paper-baseline,refresh,0.259487,0,2709570,0,19.87,1
+4,0.25,50759464,FIFO,paper-baseline,native,0.280963,0,0,0,15.51,1
+4,0.25,50759464,FIFO,paper-baseline,refresh,0.286782,0,1628242,0,16.23,1
+4,0.25,50759464,Hyperbolic,paper-baseline,native,0.280937,0,0,0,57.8,1
+4,0.25,50759464,Hyperbolic,paper-baseline,refresh,0.268118,0,3055589,0,53.85,1
+4,0.25,50759464,LHD,paper-baseline,native,0.252134,0,0,4300465,75.13,1
+4,0.25,50759464,LHD,paper-baseline,refresh,0.279779,0,6575647,0,72.84,1
+4,0.25,50759464,LRU,paper-baseline,native,0.260013,0,0,0,19.38,1
+4,0.25,50759464,LRU,paper-baseline,refresh,0.260036,0,2496993,0,21.28,1
+4,0.25,50759464,LeCaR,paper-baseline,refresh,0.258765,0,2817268,0,32.11,1
+4,0.25,50759464,S3-FIFO,paper-baseline,refresh,0.263812,0,3886363,0,30.33,1
+4,0.25,50759464,TinyLFU,paper-baseline,refresh,0.263253,0,4143667,0,49.17,1
+4,0.25,50759464,TwoQ,paper-baseline,native,0.272718,0,0,0,34.29,1
+4,0.25,50759464,TwoQ,paper-baseline,refresh,0.26239,0,3454467,0,33.69,1
+4,0.25,50759464,SIEVE,sieve,native,0.488234,0,0,0,15.07,1
+4,0.25,50759464,SIEVE,sieve,refresh,0.28567,0,4339206,0,14.37,1
+4,0.5,101518928,ARC-SIEVE (SIEVE paper),competitor,refresh,0.258182,0,6260917,0,35.32,1
+4,0.5,101518928,GhostSIEVE (Stanford),competitor,native,0.239548,0,0,0,21.6,1
+4,0.5,101518928,GhostSIEVE (Stanford),competitor,refresh,0.232543,0,5810104,0,24.69,1
+4,0.5,101518928,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.288842,0,0,0,30.84,1
+4,0.5,101518928,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.28889,0,8101533,0,29.85,1
+4,0.5,101518928,Randomized SIEVE (approx.),competitor,native,0.237736,0,0,0,43.46,1
+4,0.5,101518928,Randomized SIEVE (approx.),competitor,refresh,0.235577,0,5636053,0,49.8,1
+4,0.5,101518928,SIEVE-k (Brooker),competitor,native,0.470341,0,0,0,14.93,1
+4,0.5,101518928,SIEVE-k (Brooker),competitor,refresh,0.252172,0,6059003,0,15.12,1
+4,0.5,101518928,SR-SIEVE (reconstr.),competitor,native,0.239502,0,0,0,29.07,1
+4,0.5,101518928,SR-SIEVE (reconstr.),competitor,refresh,0.232636,0,5805767,0,27.71,1
+4,0.5,101518928,TwoQ-SIEVE (SIEVE paper),competitor,native,0.278011,0,0,0,31.44,1
+4,0.5,101518928,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.23538,0,5765648,0,25.11,1
+4,0.5,101518928,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.247266,0,0,0,12.16,1
+4,0.5,101518928,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.235604,0,0,0,13.25,1
+4,0.5,101518928,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.234725,0,0,0,18.95,1
+4,0.5,101518928,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.235171,0,0,0,16.25,1
+4,0.5,101518928,SIEVE-TTL k=1 (ours),ours,native,0.23537,0,0,0,18.25,1
+4,0.5,101518928,SIEVE-TTL k=4 (ours),ours,native,0.233838,0,0,0,47.91,1
+4,0.5,101518928,ARC,paper-baseline,refresh,0.243136,0,5744211,0,20.54,1
+4,0.5,101518928,B-LRU,paper-baseline,native,0.239315,0,0,0,17.98,1
+4,0.5,101518928,B-LRU,paper-baseline,refresh,0.239301,0,5481153,0,15.92,1
+4,0.5,101518928,CACHEUS,paper-baseline,refresh,0.233315,0,5352801,0,153.85,1
+4,0.5,101518928,CLOCK,paper-baseline,native,0.229124,0,0,0,15.16,1
+4,0.5,101518928,CLOCK,paper-baseline,refresh,0.229188,0,5071969,0,15.98,1
+4,0.5,101518928,FIFO,paper-baseline,native,0.23735,0,0,0,16.17,1
+4,0.5,101518928,FIFO,paper-baseline,refresh,0.240087,0,3726950,0,14.75,1
+4,0.5,101518928,Hyperbolic,paper-baseline,native,0.239275,0,0,0,66.49,1
+4,0.5,101518928,Hyperbolic,paper-baseline,refresh,0.234695,0,5147476,0,63.45,1
+4,0.5,101518928,LHD,paper-baseline,native,0.227512,0,0,5822071,104.96,1
+4,0.5,101518928,LHD,paper-baseline,refresh,0.264871,0,8088891,0,124.67,1
+4,0.5,101518928,LRU,paper-baseline,native,0.229001,0,0,0,18.13,1
+4,0.5,101518928,LRU,paper-baseline,refresh,0.229003,0,4899533,0,17.26,1
+4,0.5,101518928,LeCaR,paper-baseline,refresh,0.229032,0,5246306,0,52.34,1
+4,0.5,101518928,S3-FIFO,paper-baseline,refresh,0.234375,0,5913019,0,32.84,1
+4,0.5,101518928,TinyLFU,paper-baseline,refresh,0.238626,0,6244459,0,94.3,1
+4,0.5,101518928,TwoQ,paper-baseline,native,0.240298,0,0,0,56.16,1
+4,0.5,101518928,TwoQ,paper-baseline,refresh,0.231768,0,5598296,0,83.67,1
+4,0.5,101518928,SIEVE,sieve,native,0.470341,0,0,0,16.33,1
+4,0.5,101518928,SIEVE,sieve,refresh,0.247244,0,6033095,0,14.29,1
+4,1.0,203037857,ARC-SIEVE (SIEVE paper),competitor,refresh,0.239968,0,8064240,0,2193.41,1
+4,1.0,203037857,GhostSIEVE (Stanford),competitor,native,0.225014,0,0,0,209.72,1
+4,1.0,203037857,GhostSIEVE (Stanford),competitor,refresh,0.220234,0,7928144,0,75.65,1
+4,1.0,203037857,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.258666,0,0,0,45.07,1
+4,1.0,203037857,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.256296,0,9160867,0,44.69,1
+4,1.0,203037857,Randomized SIEVE (approx.),competitor,native,0.223577,0,0,0,27.47,1
+4,1.0,203037857,Randomized SIEVE (approx.),competitor,refresh,0.222097,0,7548923,0,32.24,1
+4,1.0,203037857,SIEVE-k (Brooker),competitor,native,0.385027,0,0,0,75.04,1
+4,1.0,203037857,SIEVE-k (Brooker),competitor,refresh,0.228708,0,7785717,0,265.75,1
+4,1.0,203037857,SR-SIEVE (reconstr.),competitor,native,0.224339,0,0,0,26.85,1
+4,1.0,203037857,SR-SIEVE (reconstr.),competitor,refresh,0.220299,0,7910026,0,29.16,1
+4,1.0,203037857,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.220108,0,7762996,0,2156.04,1
+4,1.0,203037857,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.225722,0,0,0,12.44,1
+4,1.0,203037857,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.216377,0,0,0,16.3,1
+4,1.0,203037857,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.216376,0,0,0,17.8,1
+4,1.0,203037857,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.216375,0,0,0,84.89,1
+4,1.0,203037857,SIEVE-TTL k=1 (ours),ours,native,0.216377,0,0,0,48.72,1
+4,1.0,203037857,SIEVE-TTL k=4 (ours),ours,native,0.216324,0,0,0,158.48,1
+4,1.0,203037857,ARC,paper-baseline,refresh,0.236313,0,8017847,0,19.18,1
+4,1.0,203037857,B-LRU,paper-baseline,native,0.232127,0,0,0,18.1,1
+4,1.0,203037857,B-LRU,paper-baseline,refresh,0.232124,0,7858809,0,15.92,1
+4,1.0,203037857,CACHEUS,paper-baseline,refresh,0.223048,0,7647669,0,2873.57,1
+4,1.0,203037857,CLOCK,paper-baseline,native,0.219278,0,0,0,13.91,1
+4,1.0,203037857,CLOCK,paper-baseline,refresh,0.21931,0,7413763,0,14.12,1
+4,1.0,203037857,FIFO,paper-baseline,native,0.223364,0,0,0,11.66,1
+4,1.0,203037857,FIFO,paper-baseline,refresh,0.226168,0,6381980,0,9.99,1
+4,1.0,203037857,Hyperbolic,paper-baseline,native,0.221672,0,0,0,105.91,1
+4,1.0,203037857,Hyperbolic,paper-baseline,refresh,0.220696,0,7223551,0,228.84,1
+4,1.0,203037857,LHD,paper-baseline,native,0.219182,0,0,8037459,199.36,1
+4,1.0,203037857,LHD,paper-baseline,refresh,0.251935,0,9202649,0,654.05,1
+4,1.0,203037857,LRU,paper-baseline,native,0.219416,0,0,0,15.22,1
+4,1.0,203037857,LRU,paper-baseline,refresh,0.219418,0,7336740,0,15.68,1
+4,1.0,203037857,LeCaR,paper-baseline,refresh,0.218993,0,7573602,0,54.55,1
+4,1.0,203037857,S3-FIFO,paper-baseline,refresh,0.220333,0,7949018,0,483.25,1
+4,1.0,203037857,TinyLFU,paper-baseline,refresh,0.227608,0,8207309,0,65.75,1
+4,1.0,203037857,TwoQ,paper-baseline,refresh,0.219369,0,7775730,0,38.18,1
+4,1.0,203037857,SIEVE,sieve,native,0.385027,0,0,0,55.92,1
+4,1.0,203037857,SIEVE,sieve,refresh,0.225749,0,7852942,0,93.2,1
+6,0.1,18374168,ARC-SIEVE (SIEVE paper),competitor,refresh,0.43208,0,45960,0,41.98,1
+6,0.1,18374168,GhostSIEVE (Stanford),competitor,native,0.43849,0,0,0,13.66,1
+6,0.1,18374168,GhostSIEVE (Stanford),competitor,refresh,0.438445,0,5640,0,17.06,1
+6,0.1,18374168,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.621355,0,0,0,18.3,1
+6,0.1,18374168,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.611895,0,169975,0,22.94,1
+6,0.1,18374168,Randomized SIEVE (approx.),competitor,native,0.432472,0,0,0,1181.06,1
+6,0.1,18374168,Randomized SIEVE (approx.),competitor,refresh,0.43178,0,37166,0,1934.74,1
+6,0.1,18374168,SIEVE-k (Brooker),competitor,native,0.431004,0,0,0,7.75,1
+6,0.1,18374168,SIEVE-k (Brooker),competitor,refresh,0.423687,0,50569,0,9.53,1
+6,0.1,18374168,SR-SIEVE (reconstr.),competitor,native,0.4389,0,0,0,22.12,1
+6,0.1,18374168,SR-SIEVE (reconstr.),competitor,refresh,0.438983,0,6241,0,25.2,1
+6,0.1,18374168,TwoQ-SIEVE (SIEVE paper),competitor,native,0.426963,0,0,0,33.45,1
+6,0.1,18374168,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.424279,0,33799,0,35.91,1
+6,0.1,18374168,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.430128,0,0,0,11.09,1
+6,0.1,18374168,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.436213,0,0,0,12.91,1
+6,0.1,18374168,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.430038,0,0,0,13.28,1
+6,0.1,18374168,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.431327,0,0,0,15.7,1
+6,0.1,18374168,SIEVE-TTL k=1 (ours),ours,native,0.432482,0,0,0,15.55,1
+6,0.1,18374168,SIEVE-TTL k=4 (ours),ours,native,0.432348,0,0,0,14.41,1
+6,0.1,18374168,ARC,paper-baseline,refresh,0.484567,0,0,0,101.71,1
+6,0.1,18374168,B-LRU,paper-baseline,native,0.484626,0,0,0,16.05,1
+6,0.1,18374168,B-LRU,paper-baseline,refresh,0.484626,0,0,0,17.69,1
+6,0.1,18374168,CACHEUS,paper-baseline,refresh,0.466433,0,273,0,105.03,1
+6,0.1,18374168,CLOCK,paper-baseline,native,0.475905,0,0,0,42.15,1
+6,0.1,18374168,CLOCK,paper-baseline,refresh,0.475905,0,1,0,54.29,1
+6,0.1,18374168,FIFO,paper-baseline,native,0.532124,0,0,0,49.71,1
+6,0.1,18374168,FIFO,paper-baseline,refresh,0.532124,0,0,0,47.4,1
+6,0.1,18374168,Hyperbolic,paper-baseline,native,0.466356,0,0,0,37.25,1
+6,0.1,18374168,Hyperbolic,paper-baseline,refresh,0.465008,0,16599,0,39.76,1
+6,0.1,18374168,LHD,paper-baseline,native,0.403769,0,0,94674,93.03,1
+6,0.1,18374168,LHD,paper-baseline,refresh,0.401674,0,95897,0,89.06,1
+6,0.1,18374168,LRU,paper-baseline,native,0.484524,0,0,0,38.41,1
+6,0.1,18374168,LRU,paper-baseline,refresh,0.484524,0,0,0,56.91,1
+6,0.1,18374168,LeCaR,paper-baseline,refresh,0.461764,0,840,0,24.62,1
+6,0.1,18374168,S3-FIFO,paper-baseline,refresh,0.42442,0,19399,0,25.92,1
+6,0.1,18374168,TinyLFU,paper-baseline,refresh,0.424753,0,13355,0,1811.13,1
+6,0.1,18374168,TwoQ,paper-baseline,native,0.445488,0,0,0,1917.32,1
+6,0.1,18374168,TwoQ,paper-baseline,refresh,0.445428,0,5528,0,1936.99,1
+6,0.1,18374168,SIEVE,sieve,native,0.432572,0,0,0,7.92,1
+6,0.1,18374168,SIEVE,sieve,refresh,0.429975,0,31710,0,8.19,1
+6,0.25,45935420,ARC-SIEVE (SIEVE paper),competitor,refresh,0.220026,0,205103,0,44.85,1
+6,0.25,45935420,GhostSIEVE (Stanford),competitor,native,0.220627,0,0,0,23.17,1
+6,0.25,45935420,GhostSIEVE (Stanford),competitor,refresh,0.220426,0,75808,0,29.1,1
+6,0.25,45935420,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.517001,0,0,0,26.35,1
+6,0.25,45935420,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.497072,0,822834,0,24.3,1
+6,0.25,45935420,Randomized SIEVE (approx.),competitor,native,0.219005,0,0,0,147.46,1
+6,0.25,45935420,Randomized SIEVE (approx.),competitor,refresh,0.217208,0,170796,0,163.92,1
+6,0.25,45935420,SIEVE-k (Brooker),competitor,native,0.306757,0,0,0,17.0,1
+6,0.25,45935420,SIEVE-k (Brooker),competitor,refresh,0.215141,0,199583,0,22.96,1
+6,0.25,45935420,SR-SIEVE (reconstr.),competitor,native,0.219871,0,0,0,25.6,1
+6,0.25,45935420,SR-SIEVE (reconstr.),competitor,refresh,0.219782,0,82275,0,29.16,1
+6,0.25,45935420,TwoQ-SIEVE (SIEVE paper),competitor,native,0.268215,0,0,0,31.45,1
+6,0.25,45935420,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.225299,0,139958,0,21.95,1
+6,0.25,45935420,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.217384,0,0,0,10.41,1
+6,0.25,45935420,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.219086,0,0,0,14.09,1
+6,0.25,45935420,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.216817,0,0,0,18.1,1
+6,0.25,45935420,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.227589,0,0,0,13.11,1
+6,0.25,45935420,SIEVE-TTL k=1 (ours),ours,native,0.267471,0,0,0,13.06,1
+6,0.25,45935420,SIEVE-TTL k=4 (ours),ours,native,0.275166,0,0,0,31.77,1
+6,0.25,45935420,ARC,paper-baseline,refresh,0.238403,0,37031,0,19.65,1
+6,0.25,45935420,B-LRU,paper-baseline,native,0.238769,0,0,0,12.44,1
+6,0.25,45935420,B-LRU,paper-baseline,refresh,0.238779,0,35424,0,13.92,1
+6,0.25,45935420,CACHEUS,paper-baseline,refresh,0.231582,0,44706,0,96.56,1
+6,0.25,45935420,CLOCK,paper-baseline,native,0.236613,0,0,0,13.0,1
+6,0.25,45935420,CLOCK,paper-baseline,refresh,0.23662,0,38265,0,15.01,1
+6,0.25,45935420,FIFO,paper-baseline,native,0.289889,0,0,0,11.75,1
+6,0.25,45935420,FIFO,paper-baseline,refresh,0.289889,0,0,0,12.65,1
+6,0.25,45935420,Hyperbolic,paper-baseline,native,0.232533,0,0,0,41.83,1
+6,0.25,45935420,Hyperbolic,paper-baseline,refresh,0.231633,0,127181,0,49.05,1
+6,0.25,45935420,LHD,paper-baseline,native,0.187356,0,0,361761,67.05,1
+6,0.25,45935420,LHD,paper-baseline,refresh,0.181553,0,463005,0,70.97,1
+6,0.25,45935420,LRU,paper-baseline,native,0.23923,0,0,0,13.47,1
+6,0.25,45935420,LRU,paper-baseline,refresh,0.239242,0,34326,0,15.45,1
+6,0.25,45935420,LeCaR,paper-baseline,refresh,0.234454,0,42643,0,36.65,1
+6,0.25,45935420,S3-FIFO,paper-baseline,refresh,0.218692,0,117646,0,54.7,1
+6,0.25,45935420,TinyLFU,paper-baseline,refresh,0.202545,0,101983,0,39.51,1
+6,0.25,45935420,TwoQ,paper-baseline,native,0.234695,0,0,0,23.46,1
+6,0.25,45935420,TwoQ,paper-baseline,refresh,0.234309,0,52941,0,25.12,1
+6,0.25,45935420,SIEVE,sieve,native,0.3026,0,0,0,15.11,1
+6,0.25,45935420,SIEVE,sieve,refresh,0.217438,0,159426,0,19.48,1
+6,0.5,91870840,ARC-SIEVE (SIEVE paper),competitor,refresh,0.091901,0,629977,0,2256.42,1
+6,0.5,91870840,GhostSIEVE (Stanford),competitor,native,0.092825,0,0,0,113.11,1
+6,0.5,91870840,GhostSIEVE (Stanford),competitor,refresh,0.091748,0,383931,0,230.92,1
+6,0.5,91870840,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.453483,0,0,0,162.65,1
+6,0.5,91870840,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.35901,0,1482830,0,101.0,1
+6,0.5,91870840,Randomized SIEVE (approx.),competitor,native,0.094758,0,0,0,70.39,1
+6,0.5,91870840,Randomized SIEVE (approx.),competitor,refresh,0.091997,0,523578,0,440.18,1
+6,0.5,91870840,SIEVE-k (Brooker),competitor,native,0.238219,0,0,0,79.29,1
+6,0.5,91870840,SIEVE-k (Brooker),competitor,refresh,0.090575,0,586949,0,261.13,1
+6,0.5,91870840,SR-SIEVE (reconstr.),competitor,native,0.092682,0,0,0,21.23,1
+6,0.5,91870840,SR-SIEVE (reconstr.),competitor,refresh,0.091435,0,407869,0,763.94,1
+6,0.5,91870840,TwoQ-SIEVE (SIEVE paper),competitor,native,0.132713,0,0,0,2245.8,1
+6,0.5,91870840,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.100792,0,404053,0,1860.0,1
+6,0.5,91870840,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.092038,0,0,0,11.61,1
+6,0.5,91870840,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.090042,0,0,0,10.77,1
+6,0.5,91870840,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.089727,0,0,0,18.83,1
+6,0.5,91870840,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.128042,0,0,0,144.79,1
+6,0.5,91870840,SIEVE-TTL k=1 (ours),ours,native,0.138905,0,0,0,176.08,1
+6,0.5,91870840,SIEVE-TTL k=4 (ours),ours,native,0.149865,0,0,0,311.31,1
+6,0.5,91870840,ARC,paper-baseline,refresh,0.096627,0,296172,0,84.58,1
+6,0.5,91870840,B-LRU,paper-baseline,native,0.097723,0,0,0,15.49,1
+6,0.5,91870840,B-LRU,paper-baseline,refresh,0.097754,0,266249,0,15.22,1
+6,0.5,91870840,CACHEUS,paper-baseline,refresh,0.093966,0,288581,0,253.3,1
+6,0.5,91870840,CLOCK,paper-baseline,native,0.098997,0,0,0,17.85,1
+6,0.5,91870840,CLOCK,paper-baseline,refresh,0.09902,0,268091,0,24.94,1
+6,0.5,91870840,FIFO,paper-baseline,native,0.129079,0,0,0,9.28,1
+6,0.5,91870840,FIFO,paper-baseline,refresh,0.129079,0,0,0,11.54,1
+6,0.5,91870840,Hyperbolic,paper-baseline,native,0.105901,0,0,0,113.24,1
+6,0.5,91870840,Hyperbolic,paper-baseline,refresh,0.101253,0,428253,0,138.85,1
+6,0.5,91870840,LHD,paper-baseline,native,0.084429,0,0,811047,154.19,1
+6,0.5,91870840,LHD,paper-baseline,refresh,0.081633,0,1125554,0,183.41,1
+6,0.5,91870840,LRU,paper-baseline,native,0.098985,0,0,0,15.64,1
+6,0.5,91870840,LRU,paper-baseline,refresh,0.099038,0,252493,0,21.62,1
+6,0.5,91870840,LeCaR,paper-baseline,refresh,0.098009,0,268283,0,700.45,1
+6,0.5,91870840,S3-FIFO,paper-baseline,refresh,0.093027,0,440788,0,3358.57,1
+6,0.5,91870840,TinyLFU,paper-baseline,refresh,0.082255,0,453434,0,2140.94,1
+6,0.5,91870840,TwoQ,paper-baseline,native,0.102939,0,0,0,2763.6,1
+6,0.5,91870840,TwoQ,paper-baseline,refresh,0.102483,0,254306,0,2796.12,1
+6,0.5,91870840,SIEVE,sieve,native,0.236232,0,0,0,89.54,1
+6,0.5,91870840,SIEVE,sieve,refresh,0.092072,0,526943,0,196.09,1
+6,1.0,183741680,ARC-SIEVE (SIEVE paper),competitor,refresh,0.049842,0,1523122,0,12.66,1
+6,1.0,183741680,GhostSIEVE (Stanford),competitor,native,0.051871,0,0,0,6.35,1
+6,1.0,183741680,GhostSIEVE (Stanford),competitor,refresh,0.046805,0,1411580,0,7.08,1
+6,1.0,183741680,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.057566,0,0,0,6.51,1
+6,1.0,183741680,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.062822,0,1652367,0,7.3,1
+6,1.0,183741680,Randomized SIEVE (approx.),competitor,native,0.052304,0,0,0,7.5,1
+6,1.0,183741680,Randomized SIEVE (approx.),competitor,refresh,0.049885,0,1394173,0,8.95,1
+6,1.0,183741680,SIEVE-k (Brooker),competitor,native,0.132827,0,0,0,6.27,1
+6,1.0,183741680,SIEVE-k (Brooker),competitor,refresh,0.050165,0,1460029,0,6.81,1
+6,1.0,183741680,SR-SIEVE (reconstr.),competitor,native,0.051175,0,0,0,6.64,1
+6,1.0,183741680,SR-SIEVE (reconstr.),competitor,refresh,0.047118,0,1438161,0,6.87,1
+6,1.0,183741680,TwoQ-SIEVE (SIEVE paper),competitor,native,0.053368,0,0,0,8.33,1
+6,1.0,183741680,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.048594,0,1231947,0,8.48,1
+6,1.0,183741680,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.049441,0,0,0,10.78,1
+6,1.0,183741680,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.045341,0,0,0,9.81,1
+6,1.0,183741680,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.045341,0,0,0,19.52,1
+6,1.0,183741680,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.045341,0,0,0,7.48,1
+6,1.0,183741680,SIEVE-TTL k=1 (ours),ours,native,0.045341,0,0,0,7.51,1
+6,1.0,183741680,SIEVE-TTL k=4 (ours),ours,native,0.045341,0,0,0,19.47,1
+6,1.0,183741680,ARC,paper-baseline,refresh,0.047319,0,1392691,0,97.17,1
+6,1.0,183741680,B-LRU,paper-baseline,native,0.047771,0,0,0,14.32,1
+6,1.0,183741680,B-LRU,paper-baseline,refresh,0.047771,0,1350867,0,13.61,1
+6,1.0,183741680,CACHEUS,paper-baseline,refresh,0.046872,0,1350275,0,31.66,1
+6,1.0,183741680,CLOCK,paper-baseline,native,0.047816,0,0,0,111.26,1
+6,1.0,183741680,CLOCK,paper-baseline,refresh,0.047558,0,1247798,0,238.83,1
+6,1.0,183741680,FIFO,paper-baseline,native,0.047433,0,0,0,128.99,1
+6,1.0,183741680,FIFO,paper-baseline,refresh,0.058048,0,961772,0,493.52,1
+6,1.0,183741680,Hyperbolic,paper-baseline,native,0.0521,0,0,0,11.59,1
+6,1.0,183741680,Hyperbolic,paper-baseline,refresh,0.050183,0,1277283,0,11.13,1
+6,1.0,183741680,LHD,paper-baseline,native,0.046431,0,0,1514772,30.9,1
+6,1.0,183741680,LHD,paper-baseline,refresh,0.050033,0,1811353,0,27.06,1
+6,1.0,183741680,LRU,paper-baseline,native,0.046197,0,0,0,231.92,1
+6,1.0,183741680,LRU,paper-baseline,refresh,0.046207,0,1242490,0,538.86,1
+6,1.0,183741680,LeCaR,paper-baseline,refresh,0.046665,0,1283958,0,15.81,1
+6,1.0,183741680,S3-FIFO,paper-baseline,refresh,0.047963,0,1405881,0,10.65,1
+6,1.0,183741680,TinyLFU,paper-baseline,refresh,0.046858,0,1572681,0,26.02,1
+6,1.0,183741680,TwoQ,paper-baseline,native,0.053139,0,0,0,54.35,1
+6,1.0,183741680,TwoQ,paper-baseline,refresh,0.046495,0,1136165,0,20.04,1
+6,1.0,183741680,SIEVE,sieve,native,0.132827,0,0,0,6.15,1
+6,1.0,183741680,SIEVE,sieve,refresh,0.049445,0,1446563,0,6.2,1
+7,0.1,234501988,ARC-SIEVE (SIEVE paper),competitor,refresh,0.228782,0,44194,0,11.67,1
+7,0.1,234501988,GhostSIEVE (Stanford),competitor,native,0.229884,0,0,0,6.81,1
+7,0.1,234501988,GhostSIEVE (Stanford),competitor,refresh,0.229771,0,19437,0,7.64,1
+7,0.1,234501988,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.23441,0,0,0,7.1,1
+7,0.1,234501988,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.234351,0,13648,0,7.91,1
+7,0.1,234501988,Randomized SIEVE (approx.),competitor,native,0.229563,0,0,0,21.66,1
+7,0.1,234501988,Randomized SIEVE (approx.),competitor,refresh,0.229112,0,32872,0,22.32,1
+7,0.1,234501988,SIEVE-k (Brooker),competitor,native,0.230073,0,0,0,5.88,1
+7,0.1,234501988,SIEVE-k (Brooker),competitor,refresh,0.229911,0,22764,0,6.3,1
+7,0.1,234501988,SR-SIEVE (reconstr.),competitor,native,0.229944,0,0,0,8.28,1
+7,0.1,234501988,SR-SIEVE (reconstr.),competitor,refresh,0.229841,0,19403,0,8.97,1
+7,0.1,234501988,TwoQ-SIEVE (SIEVE paper),competitor,native,0.225274,0,0,0,8.51,1
+7,0.1,234501988,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.220192,0,142045,0,9.2,1
+7,0.1,234501988,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.230402,0,0,0,13.79,1
+7,0.1,234501988,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.229819,0,0,0,10.94,1
+7,0.1,234501988,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.230444,0,0,0,19.51,1
+7,0.1,234501988,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.230475,0,0,0,8.39,1
+7,0.1,234501988,SIEVE-TTL k=1 (ours),ours,native,0.23052,0,0,0,8.45,1
+7,0.1,234501988,SIEVE-TTL k=4 (ours),ours,native,0.230521,0,0,0,21.26,1
+7,0.1,234501988,ARC,paper-baseline,refresh,0.232454,0,15254,0,6.15,1
+7,0.1,234501988,B-LRU,paper-baseline,native,0.255726,0,0,0,14.53,1
+7,0.1,234501988,B-LRU,paper-baseline,refresh,0.255726,0,14034,0,19.18,1
+7,0.1,234501988,CACHEUS,paper-baseline,refresh,0.232178,0,14636,0,24.85,1
+7,0.1,234501988,CLOCK,paper-baseline,native,0.231706,0,0,0,5.22,1
+7,0.1,234501988,CLOCK,paper-baseline,refresh,0.231705,0,11132,0,5.62,1
+7,0.1,234501988,FIFO,paper-baseline,native,0.238334,0,0,0,4.54,1
+7,0.1,234501988,FIFO,paper-baseline,refresh,0.238334,0,0,0,4.59,1
+7,0.1,234501988,Hyperbolic,paper-baseline,native,0.229826,0,0,0,21.66,1
+7,0.1,234501988,Hyperbolic,paper-baseline,refresh,0.229571,0,29266,0,21.99,1
+7,0.1,234501988,LHD,paper-baseline,native,0.208328,0,0,236939,21.65,1
+7,0.1,234501988,LHD,paper-baseline,refresh,0.206666,0,245222,0,22.07,1
+7,0.1,234501988,LRU,paper-baseline,native,0.229523,0,0,0,5.03,1
+7,0.1,234501988,LRU,paper-baseline,refresh,0.229523,0,13493,0,5.47,1
+7,0.1,234501988,LeCaR,paper-baseline,refresh,0.229623,0,13538,0,9.33,1
+7,0.1,234501988,S3-FIFO,paper-baseline,refresh,0.222284,0,85089,0,10.42,1
+7,0.1,234501988,TinyLFU,paper-baseline,refresh,0.195802,0,451790,0,10.32,1
+7,0.1,234501988,TwoQ,paper-baseline,native,0.225274,0,0,0,8.99,1
+7,0.1,234501988,TwoQ,paper-baseline,refresh,0.220019,0,139129,0,9.25,1
+7,0.1,234501988,SIEVE,sieve,native,0.230526,0,0,0,5.42,1
+7,0.1,234501988,SIEVE,sieve,refresh,0.230402,0,19637,0,5.55,1
+7,0.25,586254970,ARC-SIEVE (SIEVE paper),competitor,refresh,0.180571,0,453787,0,9.89,1
+7,0.25,586254970,GhostSIEVE (Stanford),competitor,native,0.205796,0,0,0,7.27,1
+7,0.25,586254970,GhostSIEVE (Stanford),competitor,refresh,0.205481,0,46203,0,7.92,1
+7,0.25,586254970,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.193644,0,0,0,6.83,1
+7,0.25,586254970,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.190393,0,298507,0,7.2,1
+7,0.25,586254970,Randomized SIEVE (approx.),competitor,native,0.209426,0,0,0,11.73,1
+7,0.25,586254970,Randomized SIEVE (approx.),competitor,refresh,0.208293,0,111116,0,12.23,1
+7,0.25,586254970,SIEVE-k (Brooker),competitor,native,0.205215,0,0,0,5.86,1
+7,0.25,586254970,SIEVE-k (Brooker),competitor,refresh,0.193768,0,251540,0,6.36,1
+7,0.25,586254970,SR-SIEVE (reconstr.),competitor,native,0.205749,0,0,0,8.24,1
+7,0.25,586254970,SR-SIEVE (reconstr.),competitor,refresh,0.205442,0,46982,0,8.55,1
+7,0.25,586254970,TwoQ-SIEVE (SIEVE paper),competitor,native,0.186643,0,0,0,7.4,1
+7,0.25,586254970,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.169707,0,649145,0,6.9,1
+7,0.25,586254970,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.202502,0,0,0,12.11,1
+7,0.25,586254970,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.205551,0,0,0,11.55,1
+7,0.25,586254970,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.20312,0,0,0,18.75,1
+7,0.25,586254970,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.203138,0,0,0,7.43,1
+7,0.25,586254970,SIEVE-TTL k=1 (ours),ours,native,0.203318,0,0,0,7.23,1
+7,0.25,586254970,SIEVE-TTL k=4 (ours),ours,native,0.203275,0,0,0,20.51,1
+7,0.25,586254970,ARC,paper-baseline,refresh,0.242212,0,31232,0,5.76,1
+7,0.25,586254970,B-LRU,paper-baseline,native,0.234217,0,0,0,15.56,1
+7,0.25,586254970,B-LRU,paper-baseline,refresh,0.234217,0,29326,0,16.32,1
+7,0.25,586254970,CACHEUS,paper-baseline,refresh,0.212111,0,42288,0,22.7,1
+7,0.25,586254970,CLOCK,paper-baseline,native,0.208048,0,0,0,4.24,1
+7,0.25,586254970,CLOCK,paper-baseline,refresh,0.208046,0,23606,0,4.66,1
+7,0.25,586254970,FIFO,paper-baseline,native,0.214188,0,0,0,4.02,1
+7,0.25,586254970,FIFO,paper-baseline,refresh,0.214188,0,0,0,3.87,1
+7,0.25,586254970,Hyperbolic,paper-baseline,native,0.21028,0,0,0,23.99,1
+7,0.25,586254970,Hyperbolic,paper-baseline,refresh,0.209959,0,65140,0,24.63,1
+7,0.25,586254970,LHD,paper-baseline,native,0.171727,0,0,503256,18.84,1
+7,0.25,586254970,LHD,paper-baseline,refresh,0.165356,0,562463,0,18.31,1
+7,0.25,586254970,LRU,paper-baseline,native,0.211607,0,0,0,4.56,1
+7,0.25,586254970,LRU,paper-baseline,refresh,0.211607,0,27974,0,4.91,1
+7,0.25,586254970,LeCaR,paper-baseline,refresh,0.20159,0,58126,0,8.46,1
+7,0.25,586254970,S3-FIFO,paper-baseline,refresh,0.170665,0,565815,0,9.37,1
+7,0.25,586254970,TinyLFU,paper-baseline,refresh,0.166054,0,876138,0,9.21,1
+7,0.25,586254970,TwoQ,paper-baseline,native,0.186643,0,0,0,7.43,1
+7,0.25,586254970,TwoQ,paper-baseline,refresh,0.169121,0,637236,0,7.33,1
+7,0.25,586254970,SIEVE,sieve,native,0.203548,0,0,0,5.03,1
+7,0.25,586254970,SIEVE,sieve,refresh,0.202504,0,66325,0,5.44,1
+7,0.5,1172509941,ARC-SIEVE (SIEVE paper),competitor,refresh,0.135243,0,1550736,0,7.97,1
+7,0.5,1172509941,GhostSIEVE (Stanford),competitor,native,0.154947,0,0,0,5.96,1
+7,0.5,1172509941,GhostSIEVE (Stanford),competitor,refresh,0.15414,0,576876,0,6.19,1
+7,0.5,1172509941,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.144382,0,0,0,5.87,1
+7,0.5,1172509941,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.143534,0,888272,0,6.12,1
+7,0.5,1172509941,Randomized SIEVE (approx.),competitor,native,0.139167,0,0,0,7.49,1
+7,0.5,1172509941,Randomized SIEVE (approx.),competitor,refresh,0.138293,0,1097719,0,7.85,1
+7,0.5,1172509941,SIEVE-k (Brooker),competitor,native,0.138164,0,0,0,5.23,1
+7,0.5,1172509941,SIEVE-k (Brooker),competitor,refresh,0.136641,0,1044391,0,5.39,1
+7,0.5,1172509941,SR-SIEVE (reconstr.),competitor,native,0.154477,0,0,0,6.45,1
+7,0.5,1172509941,SR-SIEVE (reconstr.),competitor,refresh,0.153548,0,586243,0,6.56,1
+7,0.5,1172509941,TwoQ-SIEVE (SIEVE paper),competitor,native,0.152955,0,0,0,6.69,1
+7,0.5,1172509941,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.133136,0,1126676,0,6.34,1
+7,0.5,1172509941,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.148729,0,0,0,12.71,1
+7,0.5,1172509941,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.149578,0,0,0,10.44,1
+7,0.5,1172509941,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.144176,0,0,0,19.0,1
+7,0.5,1172509941,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.144268,0,0,0,6.74,1
+7,0.5,1172509941,SIEVE-TTL k=1 (ours),ours,native,0.144687,0,0,0,6.51,1
+7,0.5,1172509941,SIEVE-TTL k=4 (ours),ours,native,0.142467,0,0,0,18.88,1
+7,0.5,1172509941,ARC,paper-baseline,refresh,0.163497,0,609011,0,5.32,1
+7,0.5,1172509941,B-LRU,paper-baseline,native,0.179089,0,0,0,13.57,1
+7,0.5,1172509941,B-LRU,paper-baseline,refresh,0.179096,0,572185,0,18.94,1
+7,0.5,1172509941,CACHEUS,paper-baseline,refresh,0.157389,0,627932,0,20.6,1
+7,0.5,1172509941,CLOCK,paper-baseline,native,0.153935,0,0,0,4.16,1
+7,0.5,1172509941,CLOCK,paper-baseline,refresh,0.154326,0,430264,0,4.29,1
+7,0.5,1172509941,FIFO,paper-baseline,native,0.164011,0,0,0,3.29,1
+7,0.5,1172509941,FIFO,paper-baseline,refresh,0.164011,0,0,0,3.59,1
+7,0.5,1172509941,Hyperbolic,paper-baseline,native,0.152048,0,0,0,18.47,1
+7,0.5,1172509941,Hyperbolic,paper-baseline,refresh,0.145859,0,777251,0,18.43,1
+7,0.5,1172509941,LHD,paper-baseline,native,0.138757,0,0,986625,17.54,1
+7,0.5,1172509941,LHD,paper-baseline,refresh,0.137868,0,1013445,0,16.9,1
+7,0.5,1172509941,LRU,paper-baseline,native,0.158885,0,0,0,4.25,1
+7,0.5,1172509941,LRU,paper-baseline,refresh,0.158886,0,551726,0,4.6,1
+7,0.5,1172509941,LeCaR,paper-baseline,refresh,0.142579,0,1031370,0,7.89,1
+7,0.5,1172509941,S3-FIFO,paper-baseline,refresh,0.130865,0,1424170,0,8.24,1
+7,0.5,1172509941,TinyLFU,paper-baseline,refresh,0.142785,0,1441768,0,9.05,1
+7,0.5,1172509941,TwoQ,paper-baseline,native,0.148197,0,0,0,6.92,1
+7,0.5,1172509941,TwoQ,paper-baseline,refresh,0.130023,0,1166632,0,6.7,1
+7,0.5,1172509941,SIEVE,sieve,native,0.151006,0,0,0,4.59,1
+7,0.5,1172509941,SIEVE,sieve,refresh,0.148745,0,678710,0,4.65,1
+7,1.0,2345019883,ARC-SIEVE (SIEVE paper),competitor,refresh,0.126883,0,1774459,0,8.65,1
+7,1.0,2345019883,GhostSIEVE (Stanford),competitor,native,0.121558,0,0,0,5.26,1
+7,1.0,2345019883,GhostSIEVE (Stanford),competitor,refresh,0.121131,0,1709954,0,4.96,1
+7,1.0,2345019883,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.123324,0,0,0,5.26,1
+7,1.0,2345019883,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.122753,0,1672600,0,5.05,1
+7,1.0,2345019883,Randomized SIEVE (approx.),competitor,native,0.12474,0,0,0,5.61,1
+7,1.0,2345019883,Randomized SIEVE (approx.),competitor,refresh,0.124506,0,1758717,0,6.15,1
+7,1.0,2345019883,SIEVE-k (Brooker),competitor,native,0.123928,0,0,0,4.84,1
+7,1.0,2345019883,SIEVE-k (Brooker),competitor,refresh,0.122658,0,1750497,0,4.63,1
+7,1.0,2345019883,SR-SIEVE (reconstr.),competitor,native,0.122052,0,0,0,5.7,1
+7,1.0,2345019883,SR-SIEVE (reconstr.),competitor,refresh,0.121189,0,1722841,0,5.9,1
+7,1.0,2345019883,TwoQ-SIEVE (SIEVE paper),competitor,native,0.119791,0,0,0,6.54,1
+7,1.0,2345019883,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.126609,0,1580402,0,6.16,1
+7,1.0,2345019883,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.121844,0,0,0,9.79,1
+7,1.0,2345019883,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.119689,0,0,0,7.33,1
+7,1.0,2345019883,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.119689,0,0,0,13.33,1
+7,1.0,2345019883,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.119689,0,0,0,4.51,1
+7,1.0,2345019883,SIEVE-TTL k=1 (ours),ours,native,0.119689,0,0,0,4.69,1
+7,1.0,2345019883,SIEVE-TTL k=4 (ours),ours,native,0.119689,0,0,0,13.33,1
+7,1.0,2345019883,ARC,paper-baseline,refresh,0.125511,0,1760908,0,4.88,1
+7,1.0,2345019883,B-LRU,paper-baseline,native,0.148904,0,0,0,15.24,1
+7,1.0,2345019883,B-LRU,paper-baseline,refresh,0.148904,0,1754963,0,13.47,1
+7,1.0,2345019883,CACHEUS,paper-baseline,refresh,0.126627,0,1764546,0,17.25,1
+7,1.0,2345019883,CLOCK,paper-baseline,native,0.120906,0,0,0,4.01,1
+7,1.0,2345019883,CLOCK,paper-baseline,refresh,0.120731,0,1695862,0,3.68,1
+7,1.0,2345019883,FIFO,paper-baseline,native,0.119698,0,0,0,3.33,1
+7,1.0,2345019883,FIFO,paper-baseline,refresh,0.134866,0,1229401,0,3.36,1
+7,1.0,2345019883,Hyperbolic,paper-baseline,native,0.123087,0,0,0,12.16,1
+7,1.0,2345019883,Hyperbolic,paper-baseline,refresh,0.122977,0,1798033,0,12.78,1
+7,1.0,2345019883,LHD,paper-baseline,native,0.120323,0,0,1735872,16.08,1
+7,1.0,2345019883,LHD,paper-baseline,refresh,0.124352,0,1965008,0,14.76,1
+7,1.0,2345019883,LRU,paper-baseline,native,0.11969,0,0,0,4.25,1
+7,1.0,2345019883,LRU,paper-baseline,refresh,0.11969,0,1758416,0,4.41,1
+7,1.0,2345019883,LeCaR,paper-baseline,refresh,0.134317,0,1730576,0,7.57,1
+7,1.0,2345019883,S3-FIFO,paper-baseline,refresh,0.122726,0,1743661,0,8.02,1
+7,1.0,2345019883,TinyLFU,paper-baseline,refresh,0.132458,0,2191601,0,8.64,1
+7,1.0,2345019883,TwoQ,paper-baseline,native,0.119791,0,0,0,5.92,1
+7,1.0,2345019883,TwoQ,paper-baseline,refresh,0.126599,0,1584783,0,6.03,1
+7,1.0,2345019883,SIEVE,sieve,native,0.123268,0,0,0,4.7,1
+7,1.0,2345019883,SIEVE,sieve,refresh,0.121844,0,1707158,0,4.42,1
+16,0.1,17227826,ARC-SIEVE (SIEVE paper),competitor,refresh,0.13919,0,19062,0,12.65,1
+16,0.1,17227826,GhostSIEVE (Stanford),competitor,native,0.124972,0,0,0,7.04,1
+16,0.1,17227826,GhostSIEVE (Stanford),competitor,refresh,0.124888,0,13382,0,8.08,1
+16,0.1,17227826,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.13018,0,0,0,6.32,1
+16,0.1,17227826,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.129312,0,19027,0,7.07,1
+16,0.1,17227826,Randomized SIEVE (approx.),competitor,native,0.137286,0,0,0,16.28,1
+16,0.1,17227826,Randomized SIEVE (approx.),competitor,refresh,0.136783,0,17461,0,17.25,1
+16,0.1,17227826,SIEVE-k (Brooker),competitor,native,0.129377,0,0,0,5.59,1
+16,0.1,17227826,SIEVE-k (Brooker),competitor,refresh,0.128437,0,16743,0,6.43,1
+16,0.1,17227826,SR-SIEVE (reconstr.),competitor,native,0.124998,0,0,0,7.58,1
+16,0.1,17227826,SR-SIEVE (reconstr.),competitor,refresh,0.124907,0,13582,0,8.66,1
+16,0.1,17227826,TwoQ-SIEVE (SIEVE paper),competitor,native,0.132088,0,0,0,9.02,1
+16,0.1,17227826,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.13122,0,21984,0,9.19,1
+16,0.1,17227826,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.12612,0,0,0,18.27,1
+16,0.1,17227826,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.124763,0,0,0,9.25,1
+16,0.1,17227826,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.126123,0,0,0,21.7,1
+16,0.1,17227826,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.126229,0,0,0,7.9,1
+16,0.1,17227826,SIEVE-TTL k=1 (ours),ours,native,0.126439,0,0,0,7.99,1
+16,0.1,17227826,SIEVE-TTL k=4 (ours),ours,native,0.126407,0,0,0,22.89,1
+16,0.1,17227826,ARC,paper-baseline,refresh,0.133827,0,10942,0,7.11,1
+16,0.1,17227826,B-LRU,paper-baseline,native,0.14434,0,0,0,13.99,1
+16,0.1,17227826,B-LRU,paper-baseline,refresh,0.144341,0,9900,0,23.81,1
+16,0.1,17227826,CACHEUS,paper-baseline,refresh,0.132246,0,9918,0,23.21,1
+16,0.1,17227826,CLOCK,paper-baseline,native,0.128843,0,0,0,5.25,1
+16,0.1,17227826,CLOCK,paper-baseline,refresh,0.128843,0,8541,0,5.63,1
+16,0.1,17227826,FIFO,paper-baseline,native,0.15251,0,0,0,4.79,1
+16,0.1,17227826,FIFO,paper-baseline,refresh,0.15251,0,0,0,5.12,1
+16,0.1,17227826,Hyperbolic,paper-baseline,native,0.151054,0,0,0,16.97,1
+16,0.1,17227826,Hyperbolic,paper-baseline,refresh,0.150727,0,23433,0,17.96,1
+16,0.1,17227826,LHD,paper-baseline,native,0.127106,0,0,13433,23.44,1
+16,0.1,17227826,LHD,paper-baseline,refresh,0.12689,0,13539,0,23.79,1
+16,0.1,17227826,LRU,paper-baseline,native,0.129636,0,0,0,6.02,1
+16,0.1,17227826,LRU,paper-baseline,refresh,0.129637,0,8431,0,6.87,1
+16,0.1,17227826,LeCaR,paper-baseline,refresh,0.127097,0,10608,0,10.41,1
+16,0.1,17227826,S3-FIFO,paper-baseline,refresh,0.126012,0,17916,0,10.97,1
+16,0.1,17227826,TinyLFU,paper-baseline,refresh,0.137955,0,21533,0,14.44,1
+16,0.1,17227826,TwoQ,paper-baseline,native,0.13003,0,0,0,8.88,1
+16,0.1,17227826,TwoQ,paper-baseline,refresh,0.129677,0,15863,0,9.3,1
+16,0.1,17227826,SIEVE,sieve,native,0.126441,0,0,0,5.06,1
+16,0.1,17227826,SIEVE,sieve,refresh,0.126119,0,15550,0,5.77,1
+16,0.25,43069566,ARC-SIEVE (SIEVE paper),competitor,refresh,0.107476,0,59673,0,10.89,1
+16,0.25,43069566,GhostSIEVE (Stanford),competitor,native,0.096729,0,0,0,5.85,1
+16,0.25,43069566,GhostSIEVE (Stanford),competitor,refresh,0.09651,0,44061,0,6.64,1
+16,0.25,43069566,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.100918,0,0,0,5.37,1
+16,0.25,43069566,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.100516,0,76120,0,6.39,1
+16,0.25,43069566,Randomized SIEVE (approx.),competitor,native,0.102996,0,0,0,8.42,1
+16,0.25,43069566,Randomized SIEVE (approx.),competitor,refresh,0.102461,0,68929,0,9.34,1
+16,0.25,43069566,SIEVE-k (Brooker),competitor,native,0.098911,0,0,0,5.18,1
+16,0.25,43069566,SIEVE-k (Brooker),competitor,refresh,0.09838,0,52760,0,5.98,1
+16,0.25,43069566,SR-SIEVE (reconstr.),competitor,native,0.096812,0,0,0,6.18,1
+16,0.25,43069566,SR-SIEVE (reconstr.),competitor,refresh,0.096578,0,43817,0,7.24,1
+16,0.25,43069566,TwoQ-SIEVE (SIEVE paper),competitor,native,0.104774,0,0,0,7.35,1
+16,0.25,43069566,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.100879,0,69330,0,7.58,1
+16,0.25,43069566,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.097268,0,0,0,11.42,1
+16,0.25,43069566,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.096457,0,0,0,10.52,1
+16,0.25,43069566,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.097164,0,0,0,11.31,1
+16,0.25,43069566,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.097468,0,0,0,7.26,1
+16,0.25,43069566,SIEVE-TTL k=1 (ours),ours,native,0.097672,0,0,0,7.1,1
+16,0.25,43069566,SIEVE-TTL k=4 (ours),ours,native,0.097597,0,0,0,20.64,1
+16,0.25,43069566,ARC,paper-baseline,refresh,0.103751,0,39505,0,6.75,1
+16,0.25,43069566,B-LRU,paper-baseline,native,0.116214,0,0,0,17.17,1
+16,0.25,43069566,B-LRU,paper-baseline,refresh,0.116216,0,31726,0,15.65,1
+16,0.25,43069566,CACHEUS,paper-baseline,refresh,0.101137,0,29903,0,20.89,1
+16,0.25,43069566,CLOCK,paper-baseline,native,0.097583,0,0,0,4.43,1
+16,0.25,43069566,CLOCK,paper-baseline,refresh,0.097579,0,24936,0,5.22,1
+16,0.25,43069566,FIFO,paper-baseline,native,0.110559,0,0,0,3.86,1
+16,0.25,43069566,FIFO,paper-baseline,refresh,0.110559,0,0,0,4.5,1
+16,0.25,43069566,Hyperbolic,paper-baseline,native,0.10536,0,0,0,15.71,1
+16,0.25,43069566,Hyperbolic,paper-baseline,refresh,0.105058,0,68191,0,16.74,1
+16,0.25,43069566,LHD,paper-baseline,native,0.092637,0,0,63068,21.13,1
+16,0.25,43069566,LHD,paper-baseline,refresh,0.096278,0,84216,0,20.73,1
+16,0.25,43069566,LRU,paper-baseline,native,0.098339,0,0,0,5.65,1
+16,0.25,43069566,LRU,paper-baseline,refresh,0.098339,0,24806,0,6.51,1
+16,0.25,43069566,LeCaR,paper-baseline,refresh,0.097821,0,41129,0,10.3,1
+16,0.25,43069566,S3-FIFO,paper-baseline,refresh,0.097822,0,63237,0,9.49,1
+16,0.25,43069566,TinyLFU,paper-baseline,refresh,0.108529,0,79408,0,14.08,1
+16,0.25,43069566,TwoQ,paper-baseline,native,0.101029,0,0,0,8.02,1
+16,0.25,43069566,TwoQ,paper-baseline,refresh,0.099936,0,58022,0,8.74,1
+16,0.25,43069566,SIEVE,sieve,native,0.097867,0,0,0,4.71,1
+16,0.25,43069566,SIEVE,sieve,refresh,0.097267,0,49001,0,5.27,1
+16,0.5,86139132,ARC-SIEVE (SIEVE paper),competitor,refresh,0.084942,0,169898,0,10.43,1
+16,0.5,86139132,GhostSIEVE (Stanford),competitor,native,0.080735,0,0,0,5.23,1
+16,0.5,86139132,GhostSIEVE (Stanford),competitor,refresh,0.080335,0,152291,0,5.96,1
+16,0.5,86139132,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.081907,0,0,0,4.92,1
+16,0.5,86139132,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.081322,0,234022,0,5.8,1
+16,0.5,86139132,Randomized SIEVE (approx.),competitor,native,0.084706,0,0,0,5.86,1
+16,0.5,86139132,Randomized SIEVE (approx.),competitor,refresh,0.083945,0,192824,0,6.94,1
+16,0.5,86139132,SIEVE-k (Brooker),competitor,native,0.08379,0,0,0,4.59,1
+16,0.5,86139132,SIEVE-k (Brooker),competitor,refresh,0.082974,0,186274,0,5.32,1
+16,0.5,86139132,SR-SIEVE (reconstr.),competitor,native,0.08123,0,0,0,5.42,1
+16,0.5,86139132,SR-SIEVE (reconstr.),competitor,refresh,0.080937,0,141629,0,6.0,1
+16,0.5,86139132,TwoQ-SIEVE (SIEVE paper),competitor,native,0.084778,0,0,0,6.33,1
+16,0.5,86139132,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.084329,0,76024,0,6.85,1
+16,0.5,86139132,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.081904,0,0,0,7.8,1
+16,0.5,86139132,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.079484,0,0,0,9.2,1
+16,0.5,86139132,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.08137,0,0,0,10.49,1
+16,0.5,86139132,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.081661,0,0,0,6.2,1
+16,0.5,86139132,SIEVE-TTL k=1 (ours),ours,native,0.081821,0,0,0,5.8,1
+16,0.5,86139132,SIEVE-TTL k=4 (ours),ours,native,0.081698,0,0,0,15.12,1
+16,0.5,86139132,ARC,paper-baseline,refresh,0.082538,0,154941,0,6.67,1
+16,0.5,86139132,B-LRU,paper-baseline,native,0.100945,0,0,0,8.42,1
+16,0.5,86139132,B-LRU,paper-baseline,refresh,0.100964,0,145672,0,9.42,1
+16,0.5,86139132,CACHEUS,paper-baseline,refresh,0.0855,0,132683,0,19.86,1
+16,0.5,86139132,CLOCK,paper-baseline,native,0.081689,0,0,0,3.99,1
+16,0.5,86139132,CLOCK,paper-baseline,refresh,0.081687,0,76748,0,4.87,1
+16,0.5,86139132,FIFO,paper-baseline,native,0.08786,0,0,0,3.63,1
+16,0.5,86139132,FIFO,paper-baseline,refresh,0.08786,0,0,0,4.3,1
+16,0.5,86139132,Hyperbolic,paper-baseline,native,0.083802,0,0,0,12.98,1
+16,0.5,86139132,Hyperbolic,paper-baseline,refresh,0.083605,0,145487,0,13.84,1
+16,0.5,86139132,LHD,paper-baseline,native,0.070141,0,0,172716,19.81,1
+16,0.5,86139132,LHD,paper-baseline,refresh,0.073721,0,197290,0,19.4,1
+16,0.5,86139132,LRU,paper-baseline,native,0.082371,0,0,0,5.44,1
+16,0.5,86139132,LRU,paper-baseline,refresh,0.082371,0,75431,0,6.28,1
+16,0.5,86139132,LeCaR,paper-baseline,refresh,0.081523,0,87525,0,10.16,1
+16,0.5,86139132,S3-FIFO,paper-baseline,refresh,0.081837,0,184040,0,8.4,1
+16,0.5,86139132,TinyLFU,paper-baseline,refresh,0.088068,0,236262,0,12.8,1
+16,0.5,86139132,TwoQ,paper-baseline,native,0.084778,0,0,0,7.02,1
+16,0.5,86139132,TwoQ,paper-baseline,refresh,0.084329,0,76024,0,7.56,1
+16,0.5,86139132,SIEVE,sieve,native,0.082629,0,0,0,4.36,1
+16,0.5,86139132,SIEVE,sieve,refresh,0.081905,0,174135,0,4.89,1
+16,1.0,172278264,ARC-SIEVE (SIEVE paper),competitor,refresh,0.066219,0,376999,0,9.27,1
+16,1.0,172278264,GhostSIEVE (Stanford),competitor,native,0.066215,0,0,0,4.39,1
+16,1.0,172278264,GhostSIEVE (Stanford),competitor,refresh,0.065766,0,368808,0,4.99,1
+16,1.0,172278264,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.055247,0,0,0,4.46,1
+16,1.0,172278264,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.055328,0,356781,0,5.1,1
+16,1.0,172278264,Randomized SIEVE (approx.),competitor,native,0.062791,0,0,0,4.58,1
+16,1.0,172278264,Randomized SIEVE (approx.),competitor,refresh,0.062482,0,381754,0,5.49,1
+16,1.0,172278264,SIEVE-k (Brooker),competitor,native,0.065915,0,0,0,4.08,1
+16,1.0,172278264,SIEVE-k (Brooker),competitor,refresh,0.065648,0,379044,0,4.93,1
+16,1.0,172278264,SR-SIEVE (reconstr.),competitor,native,0.056724,0,0,0,4.24,1
+16,1.0,172278264,SR-SIEVE (reconstr.),competitor,refresh,0.055755,0,345407,0,5.13,1
+16,1.0,172278264,TwoQ-SIEVE (SIEVE paper),competitor,native,0.053702,0,0,0,4.47,1
+16,1.0,172278264,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.056213,0,282044,0,5.32,1
+16,1.0,172278264,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.065647,0,0,0,7.95,1
+16,1.0,172278264,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.053702,0,0,0,7.64,1
+16,1.0,172278264,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.053702,0,0,0,8.65,1
+16,1.0,172278264,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.053702,0,0,0,4.74,1
+16,1.0,172278264,SIEVE-TTL k=1 (ours),ours,native,0.053702,0,0,0,4.38,1
+16,1.0,172278264,SIEVE-TTL k=4 (ours),ours,native,0.053702,0,0,0,5.0,1
+16,1.0,172278264,ARC,paper-baseline,refresh,0.065871,0,377208,0,7.1,1
+16,1.0,172278264,B-LRU,paper-baseline,native,0.092729,0,0,0,9.29,1
+16,1.0,172278264,B-LRU,paper-baseline,refresh,0.092729,0,302251,0,10.76,1
+16,1.0,172278264,CACHEUS,paper-baseline,refresh,0.067994,0,369952,0,17.67,1
+16,1.0,172278264,CLOCK,paper-baseline,native,0.065424,0,0,0,4.28,1
+16,1.0,172278264,CLOCK,paper-baseline,refresh,0.06542,0,341999,0,5.21,1
+16,1.0,172278264,FIFO,paper-baseline,native,0.053702,0,0,0,3.47,1
+16,1.0,172278264,FIFO,paper-baseline,refresh,0.056213,0,282044,0,4.08,1
+16,1.0,172278264,Hyperbolic,paper-baseline,native,0.063159,0,0,0,7.48,1
+16,1.0,172278264,Hyperbolic,paper-baseline,refresh,0.063185,0,354287,0,8.19,1
+16,1.0,172278264,LHD,paper-baseline,native,0.055499,0,0,361879,17.68,1
+16,1.0,172278264,LHD,paper-baseline,refresh,0.058296,0,380359,0,17.48,1
+16,1.0,172278264,LRU,paper-baseline,native,0.053709,0,0,0,5.55,1
+16,1.0,172278264,LRU,paper-baseline,refresh,0.053709,0,348555,0,6.88,1
+16,1.0,172278264,LeCaR,paper-baseline,refresh,0.054076,0,351018,0,9.54,1
+16,1.0,172278264,S3-FIFO,paper-baseline,refresh,0.056332,0,344012,0,6.41,1
+16,1.0,172278264,TinyLFU,paper-baseline,refresh,0.056556,0,372761,0,10.82,1
+16,1.0,172278264,TwoQ,paper-baseline,native,0.053702,0,0,0,5.06,1
+16,1.0,172278264,TwoQ,paper-baseline,refresh,0.056213,0,282044,0,6.14,1
+16,1.0,172278264,SIEVE,sieve,native,0.065915,0,0,0,3.88,1
+16,1.0,172278264,SIEVE,sieve,refresh,0.065648,0,379044,0,4.62,1
+26,0.1,4009539,ARC-SIEVE (SIEVE paper),competitor,refresh,0.714432,0,822676,0,11.98,1
+26,0.1,4009539,GhostSIEVE (Stanford),competitor,native,0.671447,0,0,0,3.41,1
+26,0.1,4009539,GhostSIEVE (Stanford),competitor,refresh,0.683668,0,634487,0,5.08,1
+26,0.1,4009539,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.536903,0,0,0,4.69,1
+26,0.1,4009539,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.529445,0,6023135,0,4.32,1
+26,0.1,4009539,Randomized SIEVE (approx.),competitor,native,0.687401,0,0,0,645.24,1
+26,0.1,4009539,Randomized SIEVE (approx.),competitor,refresh,0.68775,0,499421,0,675.54,1
+26,0.1,4009539,SIEVE-k (Brooker),competitor,native,0.672565,0,0,0,2.67,1
+26,0.1,4009539,SIEVE-k (Brooker),competitor,refresh,0.665565,0,1574295,0,3.35,1
+26,0.1,4009539,SR-SIEVE (reconstr.),competitor,native,0.671257,0,0,0,5.17,1
+26,0.1,4009539,SR-SIEVE (reconstr.),competitor,refresh,0.682977,0,656621,0,6.46,1
+26,0.1,4009539,TwoQ-SIEVE (SIEVE paper),competitor,native,0.697199,0,0,0,8.59,1
+26,0.1,4009539,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.695554,0,376563,0,10.0,1
+26,0.1,4009539,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.658346,0,0,0,5.37,1
+26,0.1,4009539,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.659933,0,0,0,6.06,1
+26,0.1,4009539,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.65404,0,0,0,4.99,1
+26,0.1,4009539,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.656144,0,0,0,3.69,1
+26,0.1,4009539,SIEVE-TTL k=1 (ours),ours,native,0.664722,0,0,0,3.76,1
+26,0.1,4009539,SIEVE-TTL k=4 (ours),ours,native,0.664413,0,0,0,3.93,1
+26,0.1,4009539,ARC,paper-baseline,refresh,0.710304,0,1894260,0,6.8,1
+26,0.1,4009539,B-LRU,paper-baseline,native,0.719687,0,0,0,9.36,1
+26,0.1,4009539,B-LRU,paper-baseline,refresh,0.719687,0,11623,0,10.6,1
+26,0.1,4009539,CACHEUS,paper-baseline,refresh,0.696551,0,107045,0,18.65,1
+26,0.1,4009539,CLOCK,paper-baseline,native,0.702617,0,0,0,2.94,1
+26,0.1,4009539,CLOCK,paper-baseline,refresh,0.702665,0,23256,0,3.97,1
+26,0.1,4009539,FIFO,paper-baseline,native,0.707919,0,0,0,3.04,1
+26,0.1,4009539,FIFO,paper-baseline,refresh,0.707919,0,0,0,3.96,1
+26,0.1,4009539,Hyperbolic,paper-baseline,native,0.697273,0,0,0,14.58,1
+26,0.1,4009539,Hyperbolic,paper-baseline,refresh,0.698138,0,213202,0,16.03,1
+26,0.1,4009539,LHD,paper-baseline,native,0.518493,0,0,7212403,7.92,1
+26,0.1,4009539,LHD,paper-baseline,refresh,0.527006,0,7177091,0,7.07,1
+26,0.1,4009539,LRU,paper-baseline,native,0.703367,0,0,0,3.03,1
+26,0.1,4009539,LRU,paper-baseline,refresh,0.703367,0,9396,0,3.97,1
+26,0.1,4009539,LeCaR,paper-baseline,refresh,0.652421,0,1779060,0,4.51,1
+26,0.1,4009539,S3-FIFO,paper-baseline,refresh,0.677585,0,802420,0,7.23,1
+26,0.1,4009539,TinyLFU,paper-baseline,refresh,0.645058,0,1886096,0,7.7,1
+26,0.1,4009539,TwoQ,paper-baseline,native,0.695595,0,0,0,5.69,1
+26,0.1,4009539,TwoQ,paper-baseline,refresh,0.692209,0,416088,0,6.6,1
+26,0.1,4009539,SIEVE,sieve,native,0.669367,0,0,0,2.54,1
+26,0.1,4009539,SIEVE,sieve,refresh,0.658339,0,1676616,0,3.17,1
+26,0.25,10023848,ARC-SIEVE (SIEVE paper),competitor,refresh,0.634424,0,1692115,0,17.82,1
+26,0.25,10023848,GhostSIEVE (Stanford),competitor,native,0.509216,0,0,0,6.01,1
+26,0.25,10023848,GhostSIEVE (Stanford),competitor,refresh,0.493065,0,5817203,0,6.1,1
+26,0.25,10023848,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.502102,0,0,0,7.44,1
+26,0.25,10023848,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.501656,0,8130176,0,6.1,1
+26,0.25,10023848,Randomized SIEVE (approx.),competitor,native,0.533034,0,0,0,264.63,1
+26,0.25,10023848,Randomized SIEVE (approx.),competitor,refresh,0.588368,0,3134518,0,339.4,1
+26,0.25,10023848,SIEVE-k (Brooker),competitor,native,0.638694,0,0,0,4.36,1
+26,0.25,10023848,SIEVE-k (Brooker),competitor,refresh,0.619343,0,2504389,0,6.06,1
+26,0.25,10023848,SR-SIEVE (reconstr.),competitor,native,0.509672,0,0,0,7.8,1
+26,0.25,10023848,SR-SIEVE (reconstr.),competitor,refresh,0.492275,0,5882990,0,8.17,1
+26,0.25,10023848,TwoQ-SIEVE (SIEVE paper),competitor,native,0.630797,0,0,0,12.85,1
+26,0.25,10023848,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.591603,0,2804108,0,10.69,1
+26,0.25,10023848,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.615012,0,0,0,4.66,1
+26,0.25,10023848,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.484911,0,0,0,5.92,1
+26,0.25,10023848,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.613427,0,0,0,5.72,1
+26,0.25,10023848,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.619518,0,0,0,5.13,1
+26,0.25,10023848,SIEVE-TTL k=1 (ours),ours,native,0.628926,0,0,0,4.64,1
+26,0.25,10023848,SIEVE-TTL k=4 (ours),ours,native,0.627608,0,0,0,5.44,1
+26,0.25,10023848,ARC,paper-baseline,refresh,0.537518,0,5901278,0,5.86,1
+26,0.25,10023848,B-LRU,paper-baseline,native,0.50186,0,0,0,7.14,1
+26,0.25,10023848,B-LRU,paper-baseline,refresh,0.501861,0,5988851,0,6.2,1
+26,0.25,10023848,CACHEUS,paper-baseline,refresh,0.502918,0,6223214,0,21.96,1
+26,0.25,10023848,CLOCK,paper-baseline,native,0.544635,0,0,0,4.35,1
+26,0.25,10023848,CLOCK,paper-baseline,refresh,0.542555,0,5128074,0,4.83,1
+26,0.25,10023848,FIFO,paper-baseline,native,0.535441,0,0,0,3.88,1
+26,0.25,10023848,FIFO,paper-baseline,refresh,0.54403,0,5888158,0,3.89,1
+26,0.25,10023848,Hyperbolic,paper-baseline,native,0.599515,0,0,0,12.21,1
+26,0.25,10023848,Hyperbolic,paper-baseline,refresh,0.612283,0,2596674,0,14.05,1
+26,0.25,10023848,LHD,paper-baseline,native,0.466556,0,0,9212669,10.54,1
+26,0.25,10023848,LHD,paper-baseline,refresh,0.467965,0,9234218,0,8.33,1
+26,0.25,10023848,LRU,paper-baseline,native,0.53297,0,0,0,4.19,1
+26,0.25,10023848,LRU,paper-baseline,refresh,0.532969,0,5845355,0,4.49,1
+26,0.25,10023848,LeCaR,paper-baseline,refresh,0.517414,0,6317124,0,7.2,1
+26,0.25,10023848,S3-FIFO,paper-baseline,refresh,0.513737,0,4756664,0,11.05,1
+26,0.25,10023848,TinyLFU,paper-baseline,refresh,0.513299,0,5761469,0,8.68,1
+26,0.25,10023848,TwoQ,paper-baseline,native,0.50893,0,0,0,7.55,1
+26,0.25,10023848,TwoQ,paper-baseline,refresh,0.510371,0,6576461,0,6.6,1
+26,0.25,10023848,SIEVE,sieve,native,0.634012,0,0,0,4.22,1
+26,0.25,10023848,SIEVE,sieve,refresh,0.615003,0,2556941,0,4.99,1
+26,0.5,20047696,ARC-SIEVE (SIEVE paper),competitor,refresh,0.518823,0,5098612,0,12.62,1
+26,0.5,20047696,GhostSIEVE (Stanford),competitor,native,0.465012,0,0,0,6.03,1
+26,0.5,20047696,GhostSIEVE (Stanford),competitor,refresh,0.455738,0,8923004,0,5.47,1
+26,0.5,20047696,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.482999,0,0,0,7.54,1
+26,0.5,20047696,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.491064,0,8507818,0,6.15,1
+26,0.5,20047696,Randomized SIEVE (approx.),competitor,native,0.471509,0,0,0,93.04,1
+26,0.5,20047696,Randomized SIEVE (approx.),competitor,refresh,0.464575,0,7953452,0,174.22,1
+26,0.5,20047696,SIEVE-k (Brooker),competitor,native,0.58621,0,0,0,5.42,1
+26,0.5,20047696,SIEVE-k (Brooker),competitor,refresh,0.522576,0,5186492,0,5.87,1
+26,0.5,20047696,SR-SIEVE (reconstr.),competitor,native,0.465287,0,0,0,7.01,1
+26,0.5,20047696,SR-SIEVE (reconstr.),competitor,refresh,0.455951,0,8926640,0,6.38,1
+26,0.5,20047696,TwoQ-SIEVE (SIEVE paper),competitor,native,0.504568,0,0,0,10.14,1
+26,0.5,20047696,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.47924,0,8620467,0,7.12,1
+26,0.5,20047696,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.48022,0,0,0,4.49,1
+26,0.5,20047696,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.452654,0,0,0,5.08,1
+26,0.5,20047696,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.467888,0,0,0,5.24,1
+26,0.5,20047696,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.465018,0,0,0,3.76,1
+26,0.5,20047696,SIEVE-TTL k=1 (ours),ours,native,0.462139,0,0,0,4.49,1
+26,0.5,20047696,SIEVE-TTL k=4 (ours),ours,native,0.460713,0,0,0,4.84,1
+26,0.5,20047696,ARC,paper-baseline,refresh,0.458202,0,8366030,0,6.92,1
+26,0.5,20047696,B-LRU,paper-baseline,native,0.47443,0,0,0,7.67,1
+26,0.5,20047696,B-LRU,paper-baseline,refresh,0.47443,0,7120960,0,5.75,1
+26,0.5,20047696,CACHEUS,paper-baseline,refresh,0.458222,0,9273451,0,16.89,1
+26,0.5,20047696,CLOCK,paper-baseline,native,0.456269,0,0,0,6.07,1
+26,0.5,20047696,CLOCK,paper-baseline,refresh,0.456475,0,9524074,0,5.15,1
+26,0.5,20047696,FIFO,paper-baseline,native,0.463852,0,0,0,5.2,1
+26,0.5,20047696,FIFO,paper-baseline,refresh,0.4618,0,9276277,0,4.1,1
+26,0.5,20047696,Hyperbolic,paper-baseline,native,0.460615,0,0,0,6.79,1
+26,0.5,20047696,Hyperbolic,paper-baseline,refresh,0.46305,0,9118205,0,7.11,1
+26,0.5,20047696,LHD,paper-baseline,native,0.454454,0,0,9630526,16.23,1
+26,0.5,20047696,LHD,paper-baseline,refresh,0.455312,0,9651373,0,11.9,1
+26,0.5,20047696,LRU,paper-baseline,native,0.45811,0,0,0,6.13,1
+26,0.5,20047696,LRU,paper-baseline,refresh,0.45811,0,9495779,0,5.36,1
+26,0.5,20047696,LeCaR,paper-baseline,refresh,0.457443,0,9353235,0,7.41,1
+26,0.5,20047696,S3-FIFO,paper-baseline,refresh,0.480406,0,8043704,0,10.74,1
+26,0.5,20047696,TinyLFU,paper-baseline,refresh,0.481863,0,7117492,0,10.52,1
+26,0.5,20047696,TwoQ,paper-baseline,native,0.471084,0,0,0,11.79,1
+26,0.5,20047696,TwoQ,paper-baseline,refresh,0.474136,0,8849339,0,7.79,1
+26,0.5,20047696,SIEVE,sieve,native,0.565297,0,0,0,5.02,1
+26,0.5,20047696,SIEVE,sieve,refresh,0.480781,0,7389495,0,4.87,1
+26,1.0,40095393,ARC-SIEVE (SIEVE paper),competitor,refresh,0.48082,0,6514121,0,11.76,1
+26,1.0,40095393,GhostSIEVE (Stanford),competitor,native,0.456268,0,0,0,5.72,1
+26,1.0,40095393,GhostSIEVE (Stanford),competitor,refresh,0.452768,0,9523250,0,4.58,1
+26,1.0,40095393,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.467181,0,0,0,7.07,1
+26,1.0,40095393,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.471178,0,9201160,0,5.18,1
+26,1.0,40095393,Randomized SIEVE (approx.),competitor,native,0.459343,0,0,0,33.8,1
+26,1.0,40095393,Randomized SIEVE (approx.),competitor,refresh,0.455864,0,9054912,0,70.53,1
+26,1.0,40095393,SIEVE-k (Brooker),competitor,native,0.527115,0,0,0,5.13,1
+26,1.0,40095393,SIEVE-k (Brooker),competitor,refresh,0.467542,0,8392240,0,4.75,1
+26,1.0,40095393,SR-SIEVE (reconstr.),competitor,native,0.456307,0,0,0,6.55,1
+26,1.0,40095393,SR-SIEVE (reconstr.),competitor,refresh,0.452763,0,9522621,0,5.51,1
+26,1.0,40095393,TwoQ-SIEVE (SIEVE paper),competitor,native,0.472628,0,0,0,12.28,1
+26,1.0,40095393,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.456525,0,9444030,0,6.95,1
+26,1.0,40095393,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.459666,0,0,0,3.95,1
+26,1.0,40095393,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.452498,0,0,0,5.38,1
+26,1.0,40095393,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.452498,0,0,0,5.42,1
+26,1.0,40095393,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.452498,0,0,0,4.3,1
+26,1.0,40095393,SIEVE-TTL k=1 (ours),ours,native,0.452498,0,0,0,5.88,1
+26,1.0,40095393,SIEVE-TTL k=4 (ours),ours,native,0.452498,0,0,0,6.03,1
+26,1.0,40095393,ARC,paper-baseline,refresh,0.453198,0,8671035,0,5.21,1
+26,1.0,40095393,B-LRU,paper-baseline,native,0.470818,0,0,0,7.93,1
+26,1.0,40095393,B-LRU,paper-baseline,refresh,0.470818,0,7280499,0,5.85,1
+26,1.0,40095393,CACHEUS,paper-baseline,refresh,0.45253,0,9720126,0,14.43,1
+26,1.0,40095393,CLOCK,paper-baseline,native,0.452528,0,0,0,5.82,1
+26,1.0,40095393,CLOCK,paper-baseline,refresh,0.452556,0,9720726,0,4.65,1
+26,1.0,40095393,FIFO,paper-baseline,native,0.454741,0,0,0,5.44,1
+26,1.0,40095393,FIFO,paper-baseline,refresh,0.455271,0,9602402,0,4.0,1
+26,1.0,40095393,Hyperbolic,paper-baseline,native,0.45399,0,0,0,7.32,1
+26,1.0,40095393,Hyperbolic,paper-baseline,refresh,0.455823,0,9535268,0,7.41,1
+26,1.0,40095393,LHD,paper-baseline,native,0.452538,0,0,9721334,18.15,1
+26,1.0,40095393,LHD,paper-baseline,refresh,0.452567,0,9739236,0,13.81,1
+26,1.0,40095393,LRU,paper-baseline,native,0.452526,0,0,0,5.82,1
+26,1.0,40095393,LRU,paper-baseline,refresh,0.452526,0,9724015,0,4.74,1
+26,1.0,40095393,LeCaR,paper-baseline,refresh,0.452526,0,9722610,0,6.64,1
+26,1.0,40095393,S3-FIFO,paper-baseline,refresh,0.454211,0,9556039,0,8.07,1
+26,1.0,40095393,TinyLFU,paper-baseline,refresh,0.479777,0,7132404,0,11.5,1
+26,1.0,40095393,TwoQ,paper-baseline,native,0.464127,0,0,0,11.2,1
+26,1.0,40095393,TwoQ,paper-baseline,refresh,0.456358,0,9450295,0,6.27,1
+26,1.0,40095393,SIEVE,sieve,native,0.506654,0,0,0,4.79,1
+26,1.0,40095393,SIEVE,sieve,refresh,0.459197,0,9066188,0,3.96,1
+29,0.1,154616754,ARC-SIEVE (SIEVE paper),competitor,refresh,0.199494,0,180817,0,16.06,1
+29,0.1,154616754,GhostSIEVE (Stanford),competitor,native,0.193731,0,0,0,10.04,1
+29,0.1,154616754,GhostSIEVE (Stanford),competitor,refresh,0.192627,0,100333,0,11.01,1
+29,0.1,154616754,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.198612,0,0,0,8.64,1
+29,0.1,154616754,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.197321,0,176489,0,9.84,1
+29,0.1,154616754,Randomized SIEVE (approx.),competitor,native,0.209774,0,0,0,17.0,1
+29,0.1,154616754,Randomized SIEVE (approx.),competitor,refresh,0.207292,0,111576,0,18.27,1
+29,0.1,154616754,SIEVE-k (Brooker),competitor,native,0.201135,0,0,0,7.69,1
+29,0.1,154616754,SIEVE-k (Brooker),competitor,refresh,0.195145,0,139746,0,8.76,1
+29,0.1,154616754,SR-SIEVE (reconstr.),competitor,native,0.193943,0,0,0,10.92,1
+29,0.1,154616754,SR-SIEVE (reconstr.),competitor,refresh,0.192838,0,101671,0,12.02,1
+29,0.1,154616754,TwoQ-SIEVE (SIEVE paper),competitor,native,0.192958,0,0,0,12.23,1
+29,0.1,154616754,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.186544,0,153369,0,12.79,1
+29,0.1,154616754,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.19556,0,0,0,8.65,1
+29,0.1,154616754,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.192422,0,0,0,11.86,1
+29,0.1,154616754,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.196013,0,0,0,11.73,1
+29,0.1,154616754,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.198286,0,0,0,10.32,1
+29,0.1,154616754,SIEVE-TTL k=1 (ours),ours,native,0.199181,0,0,0,10.51,1
+29,0.1,154616754,SIEVE-TTL k=4 (ours),ours,native,0.199087,0,0,0,27.24,1
+29,0.1,154616754,ARC,paper-baseline,refresh,0.22127,0,90635,0,9.57,1
+29,0.1,154616754,B-LRU,paper-baseline,native,0.229622,0,0,0,9.95,1
+29,0.1,154616754,B-LRU,paper-baseline,refresh,0.229623,0,45118,0,11.24,1
+29,0.1,154616754,CACHEUS,paper-baseline,refresh,0.215752,0,50499,0,31.2,1
+29,0.1,154616754,CLOCK,paper-baseline,native,0.225749,0,0,0,7.21,1
+29,0.1,154616754,CLOCK,paper-baseline,refresh,0.225744,0,25655,0,8.01,1
+29,0.1,154616754,FIFO,paper-baseline,native,0.257507,0,0,0,6.2,1
+29,0.1,154616754,FIFO,paper-baseline,refresh,0.257507,0,0,0,6.98,1
+29,0.1,154616754,Hyperbolic,paper-baseline,native,0.227228,0,0,0,35.78,1
+29,0.1,154616754,Hyperbolic,paper-baseline,refresh,0.225915,0,68939,0,37.47,1
+29,0.1,154616754,LHD,paper-baseline,native,0.186329,0,0,189165,30.36,1
+29,0.1,154616754,LHD,paper-baseline,refresh,0.191433,0,218888,0,29.78,1
+29,0.1,154616754,LRU,paper-baseline,native,0.230125,0,0,0,8.35,1
+29,0.1,154616754,LRU,paper-baseline,refresh,0.230125,0,23894,0,9.28,1
+29,0.1,154616754,LeCaR,paper-baseline,refresh,0.216995,0,44968,0,13.1,1
+29,0.1,154616754,S3-FIFO,paper-baseline,refresh,0.182266,0,148693,0,15.62,1
+29,0.1,154616754,TinyLFU,paper-baseline,refresh,0.182307,0,167823,0,18.69,1
+29,0.1,154616754,TwoQ,paper-baseline,native,0.189558,0,0,0,12.7,1
+29,0.1,154616754,TwoQ,paper-baseline,refresh,0.187542,0,113010,0,13.71,1
+29,0.1,154616754,SIEVE,sieve,native,0.199594,0,0,0,7.05,1
+29,0.1,154616754,SIEVE,sieve,refresh,0.19556,0,125401,0,7.96,1
+29,0.25,386541885,ARC-SIEVE (SIEVE paper),competitor,refresh,0.147193,0,404791,0,11.47,1
+29,0.25,386541885,GhostSIEVE (Stanford),competitor,native,0.141881,0,0,0,7.87,1
+29,0.25,386541885,GhostSIEVE (Stanford),competitor,refresh,0.139869,0,284974,0,8.69,1
+29,0.25,386541885,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.156188,0,0,0,6.36,1
+29,0.25,386541885,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.154259,0,412589,0,7.11,1
+29,0.25,386541885,Randomized SIEVE (approx.),competitor,native,0.148432,0,0,0,8.12,1
+29,0.25,386541885,Randomized SIEVE (approx.),competitor,refresh,0.145549,0,301097,0,8.95,1
+29,0.25,386541885,SIEVE-k (Brooker),competitor,native,0.153546,0,0,0,5.78,1
+29,0.25,386541885,SIEVE-k (Brooker),competitor,refresh,0.143965,0,348948,0,6.45,1
+29,0.25,386541885,SR-SIEVE (reconstr.),competitor,native,0.141975,0,0,0,7.98,1
+29,0.25,386541885,SR-SIEVE (reconstr.),competitor,refresh,0.139662,0,281987,0,8.74,1
+29,0.25,386541885,TwoQ-SIEVE (SIEVE paper),competitor,native,0.146028,0,0,0,8.61,1
+29,0.25,386541885,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.140611,0,293877,0,8.62,1
+29,0.25,386541885,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.142973,0,0,0,8.42,1
+29,0.25,386541885,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.139623,0,0,0,11.03,1
+29,0.25,386541885,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.14259,0,0,0,10.97,1
+29,0.25,386541885,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.145422,0,0,0,7.28,1
+29,0.25,386541885,SIEVE-TTL k=1 (ours),ours,native,0.145976,0,0,0,7.36,1
+29,0.25,386541885,SIEVE-TTL k=4 (ours),ours,native,0.145747,0,0,0,19.54,1
+29,0.25,386541885,ARC,paper-baseline,refresh,0.155804,0,269599,0,8.77,1
+29,0.25,386541885,B-LRU,paper-baseline,native,0.162024,0,0,0,9.08,1
+29,0.25,386541885,B-LRU,paper-baseline,refresh,0.162024,0,199530,0,10.4,1
+29,0.25,386541885,CACHEUS,paper-baseline,refresh,0.151164,0,187693,0,26.63,1
+29,0.25,386541885,CLOCK,paper-baseline,native,0.151993,0,0,0,6.46,1
+29,0.25,386541885,CLOCK,paper-baseline,refresh,0.151952,0,149137,0,7.2,1
+29,0.25,386541885,FIFO,paper-baseline,native,0.180684,0,0,0,5.55,1
+29,0.25,386541885,FIFO,paper-baseline,refresh,0.180684,0,0,0,6.13,1
+29,0.25,386541885,Hyperbolic,paper-baseline,native,0.156582,0,0,0,24.6,1
+29,0.25,386541885,Hyperbolic,paper-baseline,refresh,0.154793,0,227020,0,25.37,1
+29,0.25,386541885,LHD,paper-baseline,native,0.142701,0,0,379197,26.15,1
+29,0.25,386541885,LHD,paper-baseline,refresh,0.153592,0,481476,0,23.73,1
+29,0.25,386541885,LRU,paper-baseline,native,0.153867,0,0,0,7.82,1
+29,0.25,386541885,LRU,paper-baseline,refresh,0.153868,0,137629,0,8.84,1
+29,0.25,386541885,LeCaR,paper-baseline,refresh,0.145922,0,232074,0,12.25,1
+29,0.25,386541885,S3-FIFO,paper-baseline,refresh,0.136578,0,370591,0,11.09,1
+29,0.25,386541885,TinyLFU,paper-baseline,refresh,0.13769,0,406945,0,16.0,1
+29,0.25,386541885,TwoQ,paper-baseline,native,0.144691,0,0,0,10.98,1
+29,0.25,386541885,TwoQ,paper-baseline,refresh,0.139613,0,244874,0,10.94,1
+29,0.25,386541885,SIEVE,sieve,native,0.148136,0,0,0,5.47,1
+29,0.25,386541885,SIEVE,sieve,refresh,0.142975,0,326575,0,5.97,1
+29,0.5,773083770,ARC-SIEVE (SIEVE paper),competitor,refresh,0.119672,0,618198,0,10.04,1
+29,0.5,773083770,GhostSIEVE (Stanford),competitor,native,0.120025,0,0,0,6.11,1
+29,0.5,773083770,GhostSIEVE (Stanford),competitor,refresh,0.117019,0,520103,0,6.56,1
+29,0.5,773083770,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.12925,0,0,0,5.35,1
+29,0.5,773083770,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.127547,0,662244,0,5.76,1
+29,0.5,773083770,Randomized SIEVE (approx.),competitor,native,0.121862,0,0,0,5.88,1
+29,0.5,773083770,Randomized SIEVE (approx.),competitor,refresh,0.119363,0,521426,0,6.67,1
+29,0.5,773083770,SIEVE-k (Brooker),competitor,native,0.129489,0,0,0,4.97,1
+29,0.5,773083770,SIEVE-k (Brooker),competitor,refresh,0.120931,0,593002,0,5.49,1
+29,0.5,773083770,SR-SIEVE (reconstr.),competitor,native,0.12068,0,0,0,6.17,1
+29,0.5,773083770,SR-SIEVE (reconstr.),competitor,refresh,0.118146,0,509569,0,6.7,1
+29,0.5,773083770,TwoQ-SIEVE (SIEVE paper),competitor,native,0.12867,0,0,0,7.05,1
+29,0.5,773083770,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.124718,0,310756,0,7.27,1
+29,0.5,773083770,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.119761,0,0,0,8.95,1
+29,0.5,773083770,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.115581,0,0,0,9.24,1
+29,0.5,773083770,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.117969,0,0,0,10.99,1
+29,0.5,773083770,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.119456,0,0,0,5.95,1
+29,0.5,773083770,SIEVE-TTL k=1 (ours),ours,native,0.119804,0,0,0,5.83,1
+29,0.5,773083770,SIEVE-TTL k=4 (ours),ours,native,0.119199,0,0,0,13.53,1
+29,0.5,773083770,ARC,paper-baseline,refresh,0.121083,0,543323,0,6.79,1
+29,0.5,773083770,B-LRU,paper-baseline,native,0.140327,0,0,0,9.04,1
+29,0.5,773083770,B-LRU,paper-baseline,refresh,0.140327,0,474846,0,10.79,1
+29,0.5,773083770,CACHEUS,paper-baseline,refresh,0.122682,0,414857,0,20.22,1
+29,0.5,773083770,CLOCK,paper-baseline,native,0.121184,0,0,0,4.41,1
+29,0.5,773083770,CLOCK,paper-baseline,refresh,0.121106,0,334748,0,4.99,1
+29,0.5,773083770,FIFO,paper-baseline,native,0.13818,0,0,0,3.89,1
+29,0.5,773083770,FIFO,paper-baseline,refresh,0.13818,0,0,0,4.49,1
+29,0.5,773083770,Hyperbolic,paper-baseline,native,0.123097,0,0,0,16.27,1
+29,0.5,773083770,Hyperbolic,paper-baseline,refresh,0.121775,0,430561,0,17.03,1
+29,0.5,773083770,LHD,paper-baseline,native,0.117717,0,0,564410,20.41,1
+29,0.5,773083770,LHD,paper-baseline,refresh,0.126924,0,739988,0,19.36,1
+29,0.5,773083770,LRU,paper-baseline,native,0.121991,0,0,0,5.77,1
+29,0.5,773083770,LRU,paper-baseline,refresh,0.121991,0,305192,0,6.46,1
+29,0.5,773083770,LeCaR,paper-baseline,refresh,0.119437,0,424502,0,10.16,1
+29,0.5,773083770,S3-FIFO,paper-baseline,refresh,0.117346,0,548785,0,8.32,1
+29,0.5,773083770,TinyLFU,paper-baseline,refresh,0.120976,0,672687,0,12.98,1
+29,0.5,773083770,TwoQ,paper-baseline,native,0.12867,0,0,0,7.93,1
+29,0.5,773083770,TwoQ,paper-baseline,refresh,0.124718,0,310756,0,8.36,1
+29,0.5,773083770,SIEVE,sieve,native,0.128267,0,0,0,4.68,1
+29,0.5,773083770,SIEVE,sieve,refresh,0.119761,0,566935,0,5.02,1
+29,1.0,1546167540,ARC-SIEVE (SIEVE paper),competitor,refresh,0.105863,0,774887,0,9.49,1
+29,1.0,1546167540,GhostSIEVE (Stanford),competitor,native,0.106332,0,0,0,4.84,1
+29,1.0,1546167540,GhostSIEVE (Stanford),competitor,refresh,0.105984,0,773153,0,5.36,1
+29,1.0,1546167540,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.106497,0,0,0,4.98,1
+29,1.0,1546167540,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.10674,0,838581,0,5.42,1
+29,1.0,1546167540,Randomized SIEVE (approx.),competitor,native,0.108546,0,0,0,5.03,1
+29,1.0,1546167540,Randomized SIEVE (approx.),competitor,refresh,0.107002,0,838123,0,5.78,1
+29,1.0,1546167540,SIEVE-k (Brooker),competitor,native,0.106359,0,0,0,4.48,1
+29,1.0,1546167540,SIEVE-k (Brooker),competitor,refresh,0.106069,0,772349,0,5.15,1
+29,1.0,1546167540,SR-SIEVE (reconstr.),competitor,native,0.113419,0,0,0,4.99,1
+29,1.0,1546167540,SR-SIEVE (reconstr.),competitor,refresh,0.107545,0,841257,0,5.64,1
+29,1.0,1546167540,TwoQ-SIEVE (SIEVE paper),competitor,native,0.10462,0,0,0,5.93,1
+29,1.0,1546167540,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.109555,0,401396,0,6.65,1
+29,1.0,1546167540,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.106069,0,0,0,8.83,1
+29,1.0,1546167540,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.104595,0,0,0,7.6,1
+29,1.0,1546167540,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.104595,0,0,0,9.68,1
+29,1.0,1546167540,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.104595,0,0,0,5.23,1
+29,1.0,1546167540,SIEVE-TTL k=1 (ours),ours,native,0.104595,0,0,0,4.67,1
+29,1.0,1546167540,SIEVE-TTL k=4 (ours),ours,native,0.10459,0,0,0,5.36,1
+29,1.0,1546167540,ARC,paper-baseline,refresh,0.105984,0,773153,0,6.5,1
+29,1.0,1546167540,B-LRU,paper-baseline,native,0.138409,0,0,0,10.06,1
+29,1.0,1546167540,B-LRU,paper-baseline,refresh,0.138409,0,644956,0,11.1,1
+29,1.0,1546167540,CACHEUS,paper-baseline,refresh,0.107877,0,766045,0,19.7,1
+29,1.0,1546167540,CLOCK,paper-baseline,native,0.105763,0,0,0,4.26,1
+29,1.0,1546167540,CLOCK,paper-baseline,refresh,0.105663,0,725677,0,4.94,1
+29,1.0,1546167540,FIFO,paper-baseline,native,0.104626,0,0,0,3.82,1
+29,1.0,1546167540,FIFO,paper-baseline,refresh,0.109726,0,401395,0,4.41,1
+29,1.0,1546167540,Hyperbolic,paper-baseline,native,0.106503,0,0,0,11.42,1
+29,1.0,1546167540,Hyperbolic,paper-baseline,refresh,0.106251,0,759542,0,11.4,1
+29,1.0,1546167540,LHD,paper-baseline,native,0.105952,0,0,823234,20.45,1
+29,1.0,1546167540,LHD,paper-baseline,refresh,0.109743,0,954887,0,19.17,1
+29,1.0,1546167540,LRU,paper-baseline,native,0.104893,0,0,0,5.58,1
+29,1.0,1546167540,LRU,paper-baseline,refresh,0.104892,0,664231,0,6.32,1
+29,1.0,1546167540,LeCaR,paper-baseline,refresh,0.104897,0,665644,0,10.83,1
+29,1.0,1546167540,S3-FIFO,paper-baseline,refresh,0.105189,0,657993,0,7.25,1
+29,1.0,1546167540,TinyLFU,paper-baseline,refresh,0.109121,0,935714,0,12.63,1
+29,1.0,1546167540,TwoQ,paper-baseline,native,0.10462,0,0,0,6.12,1
+29,1.0,1546167540,TwoQ,paper-baseline,refresh,0.109555,0,401396,0,6.97,1
+29,1.0,1546167540,SIEVE,sieve,native,0.106359,0,0,0,4.43,1
+29,1.0,1546167540,SIEVE,sieve,refresh,0.106069,0,772349,0,4.81,1
+42,0.1,38340000,ARC-SIEVE (SIEVE paper),competitor,refresh,0.14355,0,496402,0,10.9,1
+42,0.1,38340000,GhostSIEVE (Stanford),competitor,native,0.152148,0,0,0,5.02,1
+42,0.1,38340000,GhostSIEVE (Stanford),competitor,refresh,0.149908,0,213547,0,6.12,1
+42,0.1,38340000,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.245822,0,0,0,5.51,1
+42,0.1,38340000,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.229407,0,935929,0,6.44,1
+42,0.1,38340000,Randomized SIEVE (approx.),competitor,native,0.158106,0,0,0,49.9,1
+42,0.1,38340000,Randomized SIEVE (approx.),competitor,refresh,0.153926,0,283219,0,51.45,1
+42,0.1,38340000,SIEVE-k (Brooker),competitor,native,0.1909,0,0,0,3.63,1
+42,0.1,38340000,SIEVE-k (Brooker),competitor,refresh,0.142929,0,474753,0,4.15,1
+42,0.1,38340000,SR-SIEVE (reconstr.),competitor,native,0.152339,0,0,0,6.34,1
+42,0.1,38340000,SR-SIEVE (reconstr.),competitor,refresh,0.150208,0,217603,0,7.24,1
+42,0.1,38340000,TwoQ-SIEVE (SIEVE paper),competitor,native,0.185179,0,0,0,9.19,1
+42,0.1,38340000,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.153187,0,357734,0,9.23,1
+42,0.1,38340000,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.146034,0,0,0,6.61,1
+42,0.1,38340000,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.149173,0,0,0,6.8,1
+42,0.1,38340000,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.146871,0,0,0,9.44,1
+42,0.1,38340000,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.176583,0,0,0,5.65,1
+42,0.1,38340000,SIEVE-TTL k=1 (ours),ours,native,0.179888,0,0,0,5.06,1
+42,0.1,38340000,SIEVE-TTL k=4 (ours),ours,native,0.188294,0,0,0,6.94,1
+42,0.1,38340000,ARC,paper-baseline,refresh,0.167811,0,85360,0,6.71,1
+42,0.1,38340000,B-LRU,paper-baseline,native,0.174228,0,0,0,9.45,1
+42,0.1,38340000,B-LRU,paper-baseline,refresh,0.173478,0,71676,0,10.45,1
+42,0.1,38340000,CACHEUS,paper-baseline,refresh,0.159819,0,112953,0,23.29,1
+42,0.1,38340000,CLOCK,paper-baseline,native,0.17171,0,0,0,4.42,1
+42,0.1,38340000,CLOCK,paper-baseline,refresh,0.171419,0,78945,0,4.97,1
+42,0.1,38340000,FIFO,paper-baseline,native,0.212889,0,0,0,4.12,1
+42,0.1,38340000,FIFO,paper-baseline,refresh,0.212889,0,0,0,4.33,1
+42,0.1,38340000,Hyperbolic,paper-baseline,native,0.178823,0,0,0,9.47,1
+42,0.1,38340000,Hyperbolic,paper-baseline,refresh,0.169932,0,185757,0,9.94,1
+42,0.1,38340000,LHD,paper-baseline,native,0.129072,0,0,616132,18.03,1
+42,0.1,38340000,LHD,paper-baseline,refresh,0.12534,0,959055,0,18.34,1
+42,0.1,38340000,LRU,paper-baseline,native,0.177599,0,0,0,4.61,1
+42,0.1,38340000,LRU,paper-baseline,refresh,0.17735,0,62469,0,5.28,1
+42,0.1,38340000,LeCaR,paper-baseline,refresh,0.163202,0,127690,0,9.91,1
+42,0.1,38340000,S3-FIFO,paper-baseline,refresh,0.148172,0,289746,0,10.08,1
+42,0.1,38340000,TinyLFU,paper-baseline,refresh,0.142993,0,251572,0,10.09,1
+42,0.1,38340000,TwoQ,paper-baseline,native,0.1619,0,0,0,7.76,1
+42,0.1,38340000,TwoQ,paper-baseline,refresh,0.15885,0,163032,0,8.17,1
+42,0.1,38340000,SIEVE,sieve,native,0.186575,0,0,0,3.38,1
+42,0.1,38340000,SIEVE,sieve,refresh,0.144686,0,437426,0,4.03,1
+42,0.25,95850000,ARC-SIEVE (SIEVE paper),competitor,refresh,0.094411,0,1320930,0,9.22,1
+42,0.25,95850000,GhostSIEVE (Stanford),competitor,native,0.097694,0,0,0,5.3,1
+42,0.25,95850000,GhostSIEVE (Stanford),competitor,refresh,0.09128,0,906557,0,5.88,1
+42,0.25,95850000,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.173789,0,0,0,5.57,1
+42,0.25,95850000,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.164562,0,2410523,0,5.28,1
+42,0.25,95850000,Randomized SIEVE (approx.),competitor,native,0.09831,0,0,0,12.86,1
+42,0.25,95850000,Randomized SIEVE (approx.),competitor,refresh,0.093889,0,927708,0,14.05,1
+42,0.25,95850000,SIEVE-k (Brooker),competitor,native,0.152164,0,0,0,4.04,1
+42,0.25,95850000,SIEVE-k (Brooker),competitor,refresh,0.093901,0,1292157,0,4.42,1
+42,0.25,95850000,SR-SIEVE (reconstr.),competitor,native,0.097798,0,0,0,5.7,1
+42,0.25,95850000,SR-SIEVE (reconstr.),competitor,refresh,0.09156,0,912688,0,6.26,1
+42,0.25,95850000,TwoQ-SIEVE (SIEVE paper),competitor,native,0.112799,0,0,0,7.57,1
+42,0.25,95850000,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.097045,0,995584,0,7.0,1
+42,0.25,95850000,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.094324,0,0,0,6.63,1
+42,0.25,95850000,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.091099,0,0,0,9.68,1
+42,0.25,95850000,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.101815,0,0,0,10.74,1
+42,0.25,95850000,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.111526,0,0,0,6.29,1
+42,0.25,95850000,SIEVE-TTL k=1 (ours),ours,native,0.11232,0,0,0,6.32,1
+42,0.25,95850000,SIEVE-TTL k=4 (ours),ours,native,0.111976,0,0,0,19.36,1
+42,0.25,95850000,ARC,paper-baseline,refresh,0.090567,0,751667,0,6.63,1
+42,0.25,95850000,B-LRU,paper-baseline,native,0.097058,0,0,0,8.06,1
+42,0.25,95850000,B-LRU,paper-baseline,refresh,0.096477,0,487283,0,8.75,1
+42,0.25,95850000,CACHEUS,paper-baseline,refresh,0.093031,0,611176,0,23.24,1
+42,0.25,95850000,CLOCK,paper-baseline,native,0.09818,0,0,0,5.07,1
+42,0.25,95850000,CLOCK,paper-baseline,refresh,0.098025,0,472553,0,5.57,1
+42,0.25,95850000,FIFO,paper-baseline,native,0.120086,0,0,0,3.92,1
+42,0.25,95850000,FIFO,paper-baseline,refresh,0.120084,0,127,0,4.5,1
+42,0.25,95850000,Hyperbolic,paper-baseline,native,0.10622,0,0,0,9.78,1
+42,0.25,95850000,Hyperbolic,paper-baseline,refresh,0.099048,0,691721,0,10.25,1
+42,0.25,95850000,LHD,paper-baseline,native,0.079648,0,0,1263845,20.9,1
+42,0.25,95850000,LHD,paper-baseline,refresh,0.085924,0,2172595,0,19.22,1
+42,0.25,95850000,LRU,paper-baseline,native,0.100474,0,0,0,5.39,1
+42,0.25,95850000,LRU,paper-baseline,refresh,0.100446,0,383513,0,6.19,1
+42,0.25,95850000,LeCaR,paper-baseline,refresh,0.095693,0,628100,0,12.12,1
+42,0.25,95850000,S3-FIFO,paper-baseline,refresh,0.091808,0,997468,0,8.24,1
+42,0.25,95850000,TinyLFU,paper-baseline,refresh,0.088307,0,1033185,0,13.45,1
+42,0.25,95850000,TwoQ,paper-baseline,native,0.102865,0,0,0,8.75,1
+42,0.25,95850000,TwoQ,paper-baseline,refresh,0.094623,0,723424,0,9.01,1
+42,0.25,95850000,SIEVE,sieve,native,0.152027,0,0,0,3.78,1
+42,0.25,95850000,SIEVE,sieve,refresh,0.094057,0,1247963,0,4.06,1
+42,0.5,191700001,ARC-SIEVE (SIEVE paper),competitor,refresh,0.080615,0,2054688,0,7.92,1
+42,0.5,191700001,GhostSIEVE (Stanford),competitor,native,0.085174,0,0,0,4.96,1
+42,0.5,191700001,GhostSIEVE (Stanford),competitor,refresh,0.076594,0,1828846,0,4.84,1
+42,0.5,191700001,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.087368,0,0,0,4.86,1
+42,0.5,191700001,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.08896,0,2954141,0,4.39,1
+42,0.5,191700001,Randomized SIEVE (approx.),competitor,native,0.079584,0,0,0,6.52,1
+42,0.5,191700001,Randomized SIEVE (approx.),competitor,refresh,0.077067,0,1773914,0,7.2,1
+42,0.5,191700001,SIEVE-k (Brooker),competitor,native,0.088456,0,0,0,4.07,1
+42,0.5,191700001,SIEVE-k (Brooker),competitor,refresh,0.080643,0,2020567,0,4.22,1
+42,0.5,191700001,SR-SIEVE (reconstr.),competitor,native,0.085377,0,0,0,5.32,1
+42,0.5,191700001,SR-SIEVE (reconstr.),competitor,refresh,0.076672,0,1832495,0,5.33,1
+42,0.5,191700001,TwoQ-SIEVE (SIEVE paper),competitor,native,0.087735,0,0,0,6.55,1
+42,0.5,191700001,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.079037,0,1663163,0,6.0,1
+42,0.5,191700001,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.080228,0,0,0,6.32,1
+42,0.5,191700001,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.078299,0,0,0,9.36,1
+42,0.5,191700001,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.076737,0,0,0,10.91,1
+42,0.5,191700001,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.077289,0,0,0,6.73,1
+42,0.5,191700001,SIEVE-TTL k=1 (ours),ours,native,0.077339,0,0,0,6.7,1
+42,0.5,191700001,SIEVE-TTL k=4 (ours),ours,native,0.077135,0,0,0,23.34,1
+42,0.5,191700001,ARC,paper-baseline,refresh,0.079087,0,1893102,0,5.59,1
+42,0.5,191700001,B-LRU,paper-baseline,native,0.07593,0,0,0,7.86,1
+42,0.5,191700001,B-LRU,paper-baseline,refresh,0.075852,0,1538185,0,8.06,1
+42,0.5,191700001,CACHEUS,paper-baseline,refresh,0.075988,0,1567709,0,18.82,1
+42,0.5,191700001,CLOCK,paper-baseline,native,0.076229,0,0,0,4.03,1
+42,0.5,191700001,CLOCK,paper-baseline,refresh,0.076029,0,1347513,0,4.35,1
+42,0.5,191700001,FIFO,paper-baseline,native,0.075605,0,0,0,3.29,1
+42,0.5,191700001,FIFO,paper-baseline,refresh,0.077544,0,305827,0,3.47,1
+42,0.5,191700001,Hyperbolic,paper-baseline,native,0.0813,0,0,0,8.41,1
+42,0.5,191700001,Hyperbolic,paper-baseline,refresh,0.077281,0,1514170,0,8.4,1
+42,0.5,191700001,LHD,paper-baseline,native,0.074596,0,0,1685129,17.51,1
+42,0.5,191700001,LHD,paper-baseline,refresh,0.077191,0,2821270,0,15.48,1
+42,0.5,191700001,LRU,paper-baseline,native,0.075767,0,0,0,4.44,1
+42,0.5,191700001,LRU,paper-baseline,refresh,0.075796,0,1189765,0,5.18,1
+42,0.5,191700001,LeCaR,paper-baseline,refresh,0.076197,0,1460587,0,9.96,1
+42,0.5,191700001,S3-FIFO,paper-baseline,refresh,0.077048,0,1846385,0,7.05,1
+42,0.5,191700001,TinyLFU,paper-baseline,refresh,0.075869,0,2022817,0,10.9,1
+42,0.5,191700001,TwoQ,paper-baseline,native,0.087367,0,0,0,7.42,1
+42,0.5,191700001,TwoQ,paper-baseline,refresh,0.076934,0,1558009,0,7.13,1
+42,0.5,191700001,SIEVE,sieve,native,0.088456,0,0,0,3.85,1
+42,0.5,191700001,SIEVE,sieve,refresh,0.080231,0,2012796,0,3.87,1
+42,1.0,383400003,ARC-SIEVE (SIEVE paper),competitor,refresh,0.07464,0,2747216,0,8.89,1
+42,1.0,383400003,GhostSIEVE (Stanford),competitor,native,0.076872,0,0,0,5.19,1
+42,1.0,383400003,GhostSIEVE (Stanford),competitor,refresh,0.073558,0,2693270,0,4.75,1
+42,1.0,383400003,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.073765,0,0,0,5.17,1
+42,1.0,383400003,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.074207,0,3083781,0,4.56,1
+42,1.0,383400003,Randomized SIEVE (approx.),competitor,native,0.074791,0,0,0,5.13,1
+42,1.0,383400003,Randomized SIEVE (approx.),competitor,refresh,0.073571,0,2620873,0,5.56,1
+42,1.0,383400003,SIEVE-k (Brooker),competitor,native,0.073328,0,0,0,4.42,1
+42,1.0,383400003,SIEVE-k (Brooker),competitor,refresh,0.074658,0,2583518,0,4.42,1
+42,1.0,383400003,SR-SIEVE (reconstr.),competitor,native,0.078738,0,0,0,5.26,1
+42,1.0,383400003,SR-SIEVE (reconstr.),competitor,refresh,0.073648,0,2683056,0,4.86,1
+42,1.0,383400003,TwoQ-SIEVE (SIEVE paper),competitor,native,0.073357,0,0,0,7.33,1
+42,1.0,383400003,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.073973,0,2501713,0,6.38,1
+42,1.0,383400003,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.074621,0,0,0,6.3,1
+42,1.0,383400003,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.073171,0,0,0,8.41,1
+42,1.0,383400003,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.073171,0,0,0,9.94,1
+42,1.0,383400003,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.073171,0,0,0,7.03,1
+42,1.0,383400003,SIEVE-TTL k=1 (ours),ours,native,0.073171,0,0,0,6.87,1
+42,1.0,383400003,SIEVE-TTL k=4 (ours),ours,native,0.07317,0,0,0,17.16,1
+42,1.0,383400003,ARC,paper-baseline,refresh,0.074494,0,2770862,0,5.83,1
+42,1.0,383400003,B-LRU,paper-baseline,native,0.075278,0,0,0,7.78,1
+42,1.0,383400003,B-LRU,paper-baseline,refresh,0.075275,0,2642932,0,7.71,1
+42,1.0,383400003,CACHEUS,paper-baseline,refresh,0.073982,0,2568845,0,19.56,1
+42,1.0,383400003,CLOCK,paper-baseline,native,0.073364,0,0,0,4.3,1
+42,1.0,383400003,CLOCK,paper-baseline,refresh,0.073364,0,2473871,0,4.26,1
+42,1.0,383400003,FIFO,paper-baseline,native,0.073661,0,0,0,3.63,1
+42,1.0,383400003,FIFO,paper-baseline,refresh,0.076855,0,1931703,0,3.68,1
+42,1.0,383400003,Hyperbolic,paper-baseline,native,0.073446,0,0,0,7.33,1
+42,1.0,383400003,Hyperbolic,paper-baseline,refresh,0.073383,0,2482196,0,7.94,1
+42,1.0,383400003,LHD,paper-baseline,native,0.073409,0,0,2751398,18.17,1
+42,1.0,383400003,LHD,paper-baseline,refresh,0.074481,0,3104765,0,16.34,1
+42,1.0,383400003,LRU,paper-baseline,native,0.073389,0,0,0,5.37,1
+42,1.0,383400003,LRU,paper-baseline,refresh,0.07339,0,2386081,0,5.67,1
+42,1.0,383400003,LeCaR,paper-baseline,refresh,0.073382,0,2407869,0,11.12,1
+42,1.0,383400003,S3-FIFO,paper-baseline,refresh,0.073449,0,2652024,0,6.82,1
+42,1.0,383400003,TinyLFU,paper-baseline,refresh,0.073819,0,2798067,0,11.17,1
+42,1.0,383400003,TwoQ,paper-baseline,native,0.073357,0,0,0,7.37,1
+42,1.0,383400003,TwoQ,paper-baseline,refresh,0.073685,0,2542519,0,7.06,1
+42,1.0,383400003,SIEVE,sieve,native,0.073328,0,0,0,4.37,1
+42,1.0,383400003,SIEVE,sieve,refresh,0.074636,0,2582927,0,4.41,1
+50,0.1,417768838,ARC-SIEVE (SIEVE paper),competitor,refresh,0.919747,0,205587,0,5.82,1
+50,0.1,417768838,GhostSIEVE (Stanford),competitor,native,0.863152,0,0,0,2.4,1
+50,0.1,417768838,GhostSIEVE (Stanford),competitor,refresh,0.845112,0,104249,0,3.08,1
+50,0.1,417768838,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.838458,0,0,0,2.61,1
+50,0.1,417768838,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.82967,0,270759,0,3.32,1
+50,0.1,417768838,Randomized SIEVE (approx.),competitor,native,0.887354,0,0,0,108.41,1
+50,0.1,417768838,Randomized SIEVE (approx.),competitor,refresh,0.887167,0,27009,0,110.15,1
+50,0.1,417768838,SIEVE-k (Brooker),competitor,native,0.983509,0,0,0,1.92,1
+50,0.1,417768838,SIEVE-k (Brooker),competitor,refresh,0.947084,0,168624,0,2.52,1
+50,0.1,417768838,SR-SIEVE (reconstr.),competitor,native,0.86316,0,0,0,3.13,1
+50,0.1,417768838,SR-SIEVE (reconstr.),competitor,refresh,0.844957,0,103459,0,3.68,1
+50,0.1,417768838,TwoQ-SIEVE (SIEVE paper),competitor,native,0.953444,0,0,0,5.76,1
+50,0.1,417768838,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.926676,0,153318,0,5.83,1
+50,0.1,417768838,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.943429,0,0,0,3.24,1
+50,0.1,417768838,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.859207,0,0,0,3.83,1
+50,0.1,417768838,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.919769,0,0,0,4.03,1
+50,0.1,417768838,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.926005,0,0,0,2.5,1
+50,0.1,417768838,SIEVE-TTL k=1 (ours),ours,native,0.931377,0,0,0,2.5,1
+50,0.1,417768838,SIEVE-TTL k=4 (ours),ours,native,0.925283,0,0,0,2.52,1
+50,0.1,417768838,ARC,paper-baseline,refresh,0.898535,0,10509,0,4.86,1
+50,0.1,417768838,B-LRU,paper-baseline,native,0.923695,0,0,0,4.6,1
+50,0.1,417768838,B-LRU,paper-baseline,refresh,0.923692,0,1477,0,4.84,1
+50,0.1,417768838,CACHEUS,paper-baseline,refresh,0.845625,0,18715,0,10.14,1
+50,0.1,417768838,CLOCK,paper-baseline,native,0.925796,0,0,0,2.29,1
+50,0.1,417768838,CLOCK,paper-baseline,refresh,0.925782,0,2113,0,2.79,1
+50,0.1,417768838,FIFO,paper-baseline,native,0.933885,0,0,0,2.36,1
+50,0.1,417768838,FIFO,paper-baseline,refresh,0.933885,0,0,0,2.71,1
+50,0.1,417768838,Hyperbolic,paper-baseline,native,0.916721,0,0,0,7.0,1
+50,0.1,417768838,Hyperbolic,paper-baseline,refresh,0.916647,0,2737,0,7.41,1
+50,0.1,417768838,LHD,paper-baseline,native,0.818172,0,0,78552,5.94,1
+50,0.1,417768838,LHD,paper-baseline,refresh,0.816764,0,325921,0,8.24,1
+50,0.1,417768838,LRU,paper-baseline,native,0.928546,0,0,0,2.35,1
+50,0.1,417768838,LRU,paper-baseline,refresh,0.928543,0,714,0,2.89,1
+50,0.1,417768838,LeCaR,paper-baseline,refresh,0.928224,0,999,0,4.05,1
+50,0.1,417768838,S3-FIFO,paper-baseline,refresh,0.869206,0,174886,0,4.46,1
+50,0.1,417768838,TinyLFU,paper-baseline,refresh,0.852093,0,284652,0,4.36,1
+50,0.1,417768838,TwoQ,paper-baseline,native,0.925229,0,0,0,4.55,1
+50,0.1,417768838,TwoQ,paper-baseline,refresh,0.896297,0,151666,0,4.48,1
+50,0.1,417768838,SIEVE,sieve,native,0.983509,0,0,0,1.92,1
+50,0.1,417768838,SIEVE,sieve,refresh,0.943949,0,169825,0,2.28,1
+50,0.25,1044422097,ARC-SIEVE (SIEVE paper),competitor,refresh,0.887738,0,396012,0,7.02,1
+50,0.25,1044422097,GhostSIEVE (Stanford),competitor,native,0.710562,0,0,0,3.44,1
+50,0.25,1044422097,GhostSIEVE (Stanford),competitor,refresh,0.700371,0,270271,0,3.81,1
+50,0.25,1044422097,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.771881,0,0,0,3.48,1
+50,0.25,1044422097,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.757316,0,741119,0,3.9,1
+50,0.25,1044422097,Randomized SIEVE (approx.),competitor,native,0.709053,0,0,0,55.65,1
+50,0.25,1044422097,Randomized SIEVE (approx.),competitor,refresh,0.710959,0,222323,0,60.54,1
+50,0.25,1044422097,SIEVE-k (Brooker),competitor,native,0.965258,0,0,0,2.67,1
+50,0.25,1044422097,SIEVE-k (Brooker),competitor,refresh,0.907657,0,358885,0,3.1,1
+50,0.25,1044422097,SR-SIEVE (reconstr.),competitor,native,0.710748,0,0,0,4.05,1
+50,0.25,1044422097,SR-SIEVE (reconstr.),competitor,refresh,0.701014,0,270157,0,4.4,1
+50,0.25,1044422097,TwoQ-SIEVE (SIEVE paper),competitor,native,0.922069,0,0,0,7.14,1
+50,0.25,1044422097,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.892559,0,261266,0,7.28,1
+50,0.25,1044422097,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.900091,0,0,0,3.29,1
+50,0.25,1044422097,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.70047,0,0,0,3.93,1
+50,0.25,1044422097,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.769374,0,0,0,4.2,1
+50,0.25,1044422097,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.765153,0,0,0,3.2,1
+50,0.25,1044422097,SIEVE-TTL k=1 (ours),ours,native,0.766892,0,0,0,3.1,1
+50,0.25,1044422097,SIEVE-TTL k=4 (ours),ours,native,0.739474,0,0,0,3.37,1
+50,0.25,1044422097,ARC,paper-baseline,refresh,0.676778,0,120739,0,4.73,1
+50,0.25,1044422097,B-LRU,paper-baseline,native,0.690211,0,0,0,4.27,1
+50,0.25,1044422097,B-LRU,paper-baseline,refresh,0.690142,0,67082,0,4.57,1
+50,0.25,1044422097,CACHEUS,paper-baseline,refresh,0.678056,0,132110,0,12.0,1
+50,0.25,1044422097,CLOCK,paper-baseline,native,0.690741,0,0,0,2.57,1
+50,0.25,1044422097,CLOCK,paper-baseline,refresh,0.690451,0,70220,0,2.94,1
+50,0.25,1044422097,FIFO,paper-baseline,native,0.729967,0,0,0,2.33,1
+50,0.25,1044422097,FIFO,paper-baseline,refresh,0.729967,0,0,0,2.71,1
+50,0.25,1044422097,Hyperbolic,paper-baseline,native,0.708544,0,0,0,7.83,1
+50,0.25,1044422097,Hyperbolic,paper-baseline,refresh,0.708972,0,97325,0,8.2,1
+50,0.25,1044422097,LHD,paper-baseline,native,0.674976,0,0,182064,9.98,1
+50,0.25,1044422097,LHD,paper-baseline,refresh,0.709643,0,627313,0,12.57,1
+50,0.25,1044422097,LRU,paper-baseline,native,0.694408,0,0,0,2.85,1
+50,0.25,1044422097,LRU,paper-baseline,refresh,0.694334,0,43410,0,3.18,1
+50,0.25,1044422097,LeCaR,paper-baseline,refresh,0.692711,0,62505,0,4.65,1
+50,0.25,1044422097,S3-FIFO,paper-baseline,refresh,0.710969,0,322529,0,7.16,1
+50,0.25,1044422097,TinyLFU,paper-baseline,refresh,0.732718,0,559852,0,5.87,1
+50,0.25,1044422097,TwoQ,paper-baseline,native,0.727947,0,0,0,5.84,1
+50,0.25,1044422097,TwoQ,paper-baseline,refresh,0.716749,0,229194,0,5.94,1
+50,0.25,1044422097,SIEVE,sieve,native,0.965258,0,0,0,2.62,1
+50,0.25,1044422097,SIEVE,sieve,refresh,0.900927,0,376933,0,3.0,1
+50,0.5,2088844194,ARC-SIEVE (SIEVE paper),competitor,refresh,0.818373,0,754695,0,5.96,1
+50,0.5,2088844194,GhostSIEVE (Stanford),competitor,native,0.60455,0,0,0,3.0,1
+50,0.5,2088844194,GhostSIEVE (Stanford),competitor,refresh,0.586343,0,692138,0,3.31,1
+50,0.5,2088844194,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.719793,0,0,0,2.96,1
+50,0.5,2088844194,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.669663,0,1210579,0,2.98,1
+50,0.5,2088844194,Randomized SIEVE (approx.),competitor,native,0.597464,0,0,0,22.59,1
+50,0.5,2088844194,Randomized SIEVE (approx.),competitor,refresh,0.601689,0,647900,0,26.88,1
+50,0.5,2088844194,SIEVE-k (Brooker),competitor,native,0.923657,0,0,0,2.54,1
+50,0.5,2088844194,SIEVE-k (Brooker),competitor,refresh,0.853228,0,652735,0,2.71,1
+50,0.5,2088844194,SR-SIEVE (reconstr.),competitor,native,0.604914,0,0,0,3.59,1
+50,0.5,2088844194,SR-SIEVE (reconstr.),competitor,refresh,0.58716,0,690281,0,3.61,1
+50,0.5,2088844194,TwoQ-SIEVE (SIEVE paper),competitor,native,0.805362,0,0,0,5.78,1
+50,0.5,2088844194,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.758175,0,538619,0,5.48,1
+50,0.5,2088844194,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.827961,0,0,0,3.45,1
+50,0.5,2088844194,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.580569,0,0,0,3.78,1
+50,0.5,2088844194,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.580251,0,0,0,4.16,1
+50,0.5,2088844194,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.579059,0,0,0,2.56,1
+50,0.5,2088844194,SIEVE-TTL k=1 (ours),ours,native,0.581395,0,0,0,2.6,1
+50,0.5,2088844194,SIEVE-TTL k=4 (ours),ours,native,0.558476,0,0,0,3.5,1
+50,0.5,2088844194,ARC,paper-baseline,refresh,0.568785,0,535208,0,4.1,1
+50,0.5,2088844194,B-LRU,paper-baseline,native,0.554004,0,0,0,4.06,1
+50,0.5,2088844194,B-LRU,paper-baseline,refresh,0.553763,0,404316,0,4.14,1
+50,0.5,2088844194,CACHEUS,paper-baseline,refresh,0.562721,0,514479,0,11.95,1
+50,0.5,2088844194,CLOCK,paper-baseline,native,0.552759,0,0,0,2.98,1
+50,0.5,2088844194,CLOCK,paper-baseline,refresh,0.551892,0,396457,0,2.99,1
+50,0.5,2088844194,FIFO,paper-baseline,native,0.576425,0,0,0,2.43,1
+50,0.5,2088844194,FIFO,paper-baseline,refresh,0.578446,0,107021,0,2.74,1
+50,0.5,2088844194,Hyperbolic,paper-baseline,native,0.575213,0,0,0,7.87,1
+50,0.5,2088844194,Hyperbolic,paper-baseline,refresh,0.577518,0,464173,0,8.16,1
+50,0.5,2088844194,LHD,paper-baseline,native,0.551539,0,0,453393,12.68,1
+50,0.5,2088844194,LHD,paper-baseline,refresh,0.609644,0,1063268,0,12.56,1
+50,0.5,2088844194,LRU,paper-baseline,native,0.549878,0,0,0,3.2,1
+50,0.5,2088844194,LRU,paper-baseline,refresh,0.549601,0,319369,0,3.39,1
+50,0.5,2088844194,LeCaR,paper-baseline,refresh,0.550925,0,404659,0,4.57,1
+50,0.5,2088844194,S3-FIFO,paper-baseline,refresh,0.623059,0,742714,0,6.06,1
+50,0.5,2088844194,TinyLFU,paper-baseline,refresh,0.644831,0,1025856,0,7.11,1
+50,0.5,2088844194,TwoQ,paper-baseline,native,0.630143,0,0,0,6.02,1
+50,0.5,2088844194,TwoQ,paper-baseline,refresh,0.601151,0,626900,0,5.65,1
+50,0.5,2088844194,SIEVE,sieve,native,0.923657,0,0,0,2.7,1
+50,0.5,2088844194,SIEVE,sieve,refresh,0.829761,0,720618,0,2.67,1
+50,1.0,4177688389,ARC-SIEVE (SIEVE paper),competitor,refresh,0.711156,0,1397720,0,5.46,1
+50,1.0,4177688389,GhostSIEVE (Stanford),competitor,native,0.535642,0,0,0,3.0,1
+50,1.0,4177688389,GhostSIEVE (Stanford),competitor,refresh,0.511236,0,1487903,0,3.04,1
+50,1.0,4177688389,Length-aware SIEVE (Tanvir&Kesidis),competitor,native,0.691751,0,0,0,3.23,1
+50,1.0,4177688389,Length-aware SIEVE (Tanvir&Kesidis),competitor,refresh,0.585699,0,1840916,0,2.85,1
+50,1.0,4177688389,Randomized SIEVE (approx.),competitor,native,0.525778,0,0,0,10.35,1
+50,1.0,4177688389,Randomized SIEVE (approx.),competitor,refresh,0.529207,0,1377675,0,12.78,1
+50,1.0,4177688389,SIEVE-k (Brooker),competitor,native,0.853843,0,0,0,2.61,1
+50,1.0,4177688389,SIEVE-k (Brooker),competitor,refresh,0.741908,0,1244462,0,2.56,1
+50,1.0,4177688389,SR-SIEVE (reconstr.),competitor,native,0.537017,0,0,0,3.52,1
+50,1.0,4177688389,SR-SIEVE (reconstr.),competitor,refresh,0.511787,0,1487675,0,3.55,1
+50,1.0,4177688389,TwoQ-SIEVE (SIEVE paper),competitor,native,0.620611,0,0,0,4.96,1
+50,1.0,4177688389,TwoQ-SIEVE (SIEVE paper),competitor,refresh,0.593568,0,1151284,0,4.33,1
+50,1.0,4177688389,"SIEVE-TTL M3 only (ours, ablation)",ours,native,0.707488,0,0,0,3.18,1
+50,1.0,4177688389,"SIEVE-TTL final + GhostSIEVE (ours, composed)",ours,native,0.484347,0,0,0,3.25,1
+50,1.0,4177688389,SIEVE-TTL final: M1+M2+M3+M4 (ours),ours,native,0.48194,0,0,0,3.49,1
+50,1.0,4177688389,SIEVE-TTL full: M1+M2+M3 (ours),ours,native,0.481539,0,0,0,1.93,1
+50,1.0,4177688389,SIEVE-TTL k=1 (ours),ours,native,0.481231,0,0,0,2.41,1
+50,1.0,4177688389,SIEVE-TTL k=4 (ours),ours,native,0.478267,0,0,0,3.18,1
+50,1.0,4177688389,ARC,paper-baseline,refresh,0.532247,0,1461611,0,3.14,1
+50,1.0,4177688389,B-LRU,paper-baseline,native,0.494758,0,0,0,4.06,1
+50,1.0,4177688389,B-LRU,paper-baseline,refresh,0.494606,0,1277207,0,3.9,1
+50,1.0,4177688389,CACHEUS,paper-baseline,refresh,0.505286,0,1382823,0,9.64,1
+50,1.0,4177688389,CLOCK,paper-baseline,native,0.487485,0,0,0,2.56,1
+50,1.0,4177688389,CLOCK,paper-baseline,refresh,0.486807,0,1253878,0,2.39,1
+50,1.0,4177688389,FIFO,paper-baseline,native,0.480194,0,0,0,2.1,1
+50,1.0,4177688389,FIFO,paper-baseline,refresh,0.498643,0,889021,0,1.98,1
+50,1.0,4177688389,Hyperbolic,paper-baseline,native,0.502535,0,0,0,7.52,1
+50,1.0,4177688389,Hyperbolic,paper-baseline,refresh,0.506769,0,1225546,0,7.38,1
+50,1.0,4177688389,LHD,paper-baseline,native,0.484851,0,0,1146675,10.39,1
+50,1.0,4177688389,LHD,paper-baseline,refresh,0.52889,0,1824725,0,9.73,1
+50,1.0,4177688389,LRU,paper-baseline,native,0.482366,0,0,0,2.59,1
+50,1.0,4177688389,LRU,paper-baseline,refresh,0.482167,0,1174307,0,2.68,1
+50,1.0,4177688389,LeCaR,paper-baseline,refresh,0.489074,0,1313886,0,3.63,1
+50,1.0,4177688389,S3-FIFO,paper-baseline,refresh,0.533857,0,1476312,0,4.9,1
+50,1.0,4177688389,TinyLFU,paper-baseline,refresh,0.5767,0,1721648,0,6.39,1
+50,1.0,4177688389,TwoQ,paper-baseline,native,0.558261,0,0,0,4.87,1
+50,1.0,4177688389,TwoQ,paper-baseline,refresh,0.517347,0,1338466,0,4.26,1
+50,1.0,4177688389,SIEVE,sieve,native,0.853843,0,0,0,2.62,1
+50,1.0,4177688389,SIEVE,sieve,refresh,0.707964,0,1363857,0,2.25,1

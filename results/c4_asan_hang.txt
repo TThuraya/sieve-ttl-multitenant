@@ -1,0 +1,1 @@
+conc_bench_asan (clang -fsanitize=address, macOS 26.4) hung for 31 h inside __asan::InitializeShadowMemory -> MemoryMappingLayout::Next -> dyld_shared_cache_iterate_text_swift, before main(); killed 2026-11-17. A runtime/OS issue, not the benchmark.

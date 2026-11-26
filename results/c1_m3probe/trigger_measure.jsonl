@@ -1,0 +1,8 @@
+{"cluster": 50, "size": 0.25, "variant": "measure", "params": "refresh=1,trigger=1", "miss": 0.900091, "illegal": 0, "sec": 7.31, "expired_frac": 0.4358, "reaped": 0}
+{"cluster": 26, "size": 0.5, "variant": "measure", "params": "refresh=1,trigger=1", "miss": 0.48022, "illegal": 0, "sec": 13.04, "expired_frac": 0.4136, "reaped": 0}
+{"cluster": 6, "size": 0.5, "variant": "measure", "params": "refresh=1,trigger=1", "miss": 0.092038, "illegal": 0, "sec": 23.38, "expired_frac": 0.0264, "reaped": 0}
+{"cluster": 4, "size": 0.5, "variant": "measure", "params": "refresh=1,trigger=1", "miss": 0.247266, "illegal": 0, "sec": 32.7, "expired_frac": 0.3211, "reaped": 0}
+{"cluster": 4, "size": 0.1, "variant": "measure", "params": "refresh=1,trigger=1", "miss": 0.359143, "illegal": 0, "sec": 32.84, "expired_frac": 0.1357, "reaped": 0}
+{"cluster": 50, "size": 0.1, "variant": "measure", "params": "refresh=1,trigger=1", "miss": 0.943429, "illegal": 0, "sec": 5.65, "expired_frac": 0.3054, "reaped": 0}
+{"cluster": 7, "size": 0.5, "variant": "measure", "params": "refresh=1,trigger=1", "miss": 0.148729, "illegal": 0, "sec": 18.35, "expired_frac": 0.0345, "reaped": 0}
+{"cluster": 29, "size": 0.1, "variant": "measure", "params": "refresh=1,trigger=1", "miss": 0.19556, "illegal": 0, "sec": 21.44, "expired_frac": 0.005, "reaped": 0}

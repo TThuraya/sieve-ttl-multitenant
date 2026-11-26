@@ -1,0 +1,962 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cleveref}
+\usepackage[section]{placeins}
+
+\captionsetup{font=small,labelfont=bf}
+\setlist{nosep,leftmargin=*}
+\newcommand{\pp}{\,pp}
+\newcommand{\ours}[1]{\textbf{#1}}
+\algrenewcommand\algorithmicrequire{\textbf{State:}}
+\input{generated/numbers.tex}
+\makeatletter\newcommand{\inputrows}[1]{\@@input #1 }\makeatother % \input inside tabular breaks \bottomrule
+
+\title{Extending SIEVE to Expiring and Shared Caches:\\
+\large Methodology, Experimental Setup and Results}
+\author{Course project report}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+SIEVE (NSDI'24) is an eviction algorithm that is simpler than LRU and has a lower miss ratio on
+web-cache traces. Its evaluation assumes objects never expire and that one workload owns the
+cache. Production in-memory caches violate both assumptions. We make four contributions that build
+on one another. \textbf{C1, SIEVE-TTL}, makes SIEVE expiry-aware with four mechanisms (an
+expiry-aware hand, a request-paced reaper, refresh in place and a bounded expiry ghost). It removes
+a TTL-induced memory leak we found in SIEVE and lowers SIEVE's miss ratio by 17.6\% on average
+(31 of 32 points better, none worse). \textbf{C2, SIEVE-MT}, gives each tenant of a shared cache its
+own SIEVE hand while capacity stays shared. It is 9.3\% more efficient than shared SIEVE and caps
+the worst tenant's harm at 12.8--30.5 percentage points (pp), where every shared policy reaches
+35--56\pp. \textbf{C3, SIEVE-MT-TTL}, composes C1 inside C2 for shared caches whose tenants' objects
+expire. The composition beats each contribution alone: it is \CthreeVsConeA\% better than C1 and
+\CthreeVsCtwoU\% better than C2 (\CthreeVsCtwoUwl{} points better/worse), and \CthreeVsSIEVE\% better
+than SIEVE. \textbf{C4} moves the reaper to the miss path so that a cache hit never takes the
+eviction-queue lock. This keeps C1's miss ratio (\CfourKfourMean\% on average) and restores
+SIEVE's multi-threaded scalability, which C1's per-request reaper had lost. All algorithms run
+inside the SIEVE authors' own simulator (libCacheSim) against the SIEVE paper's baselines and SIEVE
+extensions from a 74-paper citation survey, on 8 production Twitter traces.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{Introduction}
+%=====================================================================
+
+SIEVE~\cite{zhang2024sieve} keeps objects in one insertion-ordered queue with one \emph{visited}
+bit per object. A hit only sets the bit, so hits need no lock. A \emph{hand} walks the queue from
+tail to head: it clears set bits (a second chance) and evicts the first object whose bit is clear.
+The SIEVE paper evaluates the algorithm with two simplifications that do not hold in production:
+\begin{enumerate}
+\item \textbf{Objects never expire.} Memcached, Redis and Pelikan attach a time-to-live (TTL) to
+nearly every object, and expire objects \emph{lazily} by default: an expired object is removed only
+when it is requested. The SIEVE paper discusses TTLs in one paragraph without a mechanism or an
+evaluation. None of the 74 papers citing SIEVE addresses TTLs.
+\item \textbf{One workload per cache.} Production cache clusters are often shared by several
+services (tenants). SIEVE has a single hand, so every tenant's objects are judged on one shared
+clock.
+\end{enumerate}
+
+\paragraph{Contributions.} The four contributions are designed to compose rather than stand alone.
+\begin{itemize}
+\item \textbf{C1, SIEVE-TTL} (\cref{sec:d-c1,sec:r-c1}). We show that lazy expiry reverses SIEVE's
+advantage over LRU and causes a \emph{memory leak} in SIEVE (95\% of the cache filled with expired
+objects). SIEVE-TTL fixes both with SIEVE's own queue and hand plus a bounded ghost of expired keys.
+\item \textbf{C2, SIEVE-MT} (\cref{sec:d-c2,sec:r-c2}). We diagnose why a shared SIEVE hand is
+unfair (a fast tenant sets the clock that judges a slow tenant's reuse) and give every tenant its
+own hand while sharing capacity.
+\item \textbf{C3, SIEVE-MT-TTL} (\cref{sec:d-c3,sec:r-c3}). Real shared caches have both problems at
+once, and we show that each contribution alone fixes only half of it: one tenant's expired data
+harms another tenant. C3 runs C1 inside each tenant of C2.
+\item \textbf{C4, scalable SIEVE-TTL} (\cref{sec:d-c4,sec:r-c4}). A new point of view, throughput:
+C1's per-request reaper takes the queue lock on every request, including hits. C4 runs the reaper
+only on misses and measures a real multi-threaded cache.
+\end{itemize}
+
+%=====================================================================
+\section{Background}
+%=====================================================================
+
+\begin{algorithm}[t]
+\caption{SIEVE~\cite{zhang2024sieve} (as in libCacheSim's \texttt{Sieve.c}).}
+\label{alg:sieve}
+\begin{algorithmic}[1]
+\Procedure{Hit}{$x$} \State $x.\mathit{visited} \gets 1$ \Comment{no list movement, no lock}
+\EndProcedure
+\Procedure{Insert}{$x$} \State push $x$ at the head; $x.\mathit{visited}\gets 0$ \EndProcedure
+\Procedure{Evict}{}
+  \State $o \gets$ \textit{hand} if set, else \textit{tail}
+  \While{$o.\mathit{visited}$} \Comment{second chance}
+    \State $o.\mathit{visited}\gets 0$;\; $o \gets o.\mathit{prev}$ if it exists, else \textit{tail}
+  \EndWhile
+  \State $\mathit{hand} \gets o.\mathit{prev}$; remove $o$
+\EndProcedure
+\end{algorithmic}
+\end{algorithm}
+
+\Cref{alg:sieve} shows SIEVE. Two of its properties matter for expiry. First, an object read
+after the hand last passed it and then expired still has its bit set, so SIEVE gives a dead object
+a second chance and keeps it for another full sweep. Second, in LRU an expired object is never
+touched again and sinks to the eviction end, while in SIEVE objects never move: an expired object
+waits until the hand reaches it, and \cref{sec:r-c1} shows the hand may never reach it.
+
+Production caches expire lazily and optionally run a background crawler. Exact alternatives keep
+an expiry index (a min-heap or a second list keyed on expiry time), which costs about 16\,B per
+object~\cite{psyche2025}. Segcache~\cite{yang2021segcache} handles TTLs with a segment-based
+design; Psyche~\cite{psyche2025} adds TTL handling to LRU and LFU and lists SIEVE as future work.
+
+%=====================================================================
+\section{Methodology}
+\label{sec:method}
+%=====================================================================
+
+\subsection{Simulators and validation}
+
+\paragraph{Purpose-built simulator (\texttt{ttlsim}).} C1's characterization (\cref{sec:r-c1-sim})
+uses a single-file C++ trace-driven simulator, written because the libCacheSim snapshot in the
+SIEVE artifact could not run TTL experiments and had no hooks for the metrics we needed (expired
+bytes over time; work per expiry mechanism). C2's characterization uses \texttt{mtsim}, a
+multi-tenant driver on the same core.
+
+\paragraph{The authors' libCacheSim.} Every benchmark comparison (C1--C4) runs inside the SIEVE
+authors' libCacheSim~\cite{libcachesim}. We added our algorithms as libCacheSim eviction modules
+(\texttt{SieveTTL.c}, \texttt{SieveMT.c}), the SIEVE extensions as further modules, and a benchmark
+driver (\texttt{bin/bench}) that replays a trace through any algorithm by name and reports overall
+and per-tenant miss ratios.
+
+\paragraph{Validation.}
+\begin{itemize}
+\item \emph{No TTL:} \texttt{ttlsim} reproduces libCacheSim's \texttt{cachesim} exactly (object and
+byte miss ratio, 4 decimals) for FIFO, LRU and SIEVE at 6 sizes: 18/18 identical.
+\item \emph{With TTL:} SIEVE and three SIEVE-TTL variants inside libCacheSim against
+\texttt{ttlsim} at 3 sizes on 8M requests of a real TTL trace: 12/12 identical. In total the two
+implementations agree on 30/30 configurations.
+\item \emph{Multi-tenant harness:} \texttt{mtsim} with one tenant equals \texttt{ttlsim}; a tenant
+in a private partition of $C/K$ equals the same tenant alone with $C/K$.
+\item \emph{C3:} with \texttt{ttl=0}, SIEVE-MT-TTL is bit-identical to C2's build.
+\end{itemize}
+
+\paragraph{Six libCacheSim bugs fixed.} (1)~\texttt{cache\_find\_base} dereferences NULL after
+removing an expired object; (2)~\texttt{cache\_insert\_base} ignores the request's own TTL; (3)~the
+binary reader guards TTL parsing with \texttt{ENABLE\_TTL} while the build defines
+\texttt{SUPPORT\_TTL}, so TTLs are never read; (4)~the command line cannot name a TTL column;
+(5)~a NULL dereference in CACHEUS (\texttt{CR\_LFU\_remove}); (6)~TinyLFU's frequency sketch is sized
+in \emph{bytes} instead of objects, allocating up to 8.6\,GB per run. Fix 6 changes the miss ratio by
+less than $10^{-4}$ (0.2533 vs 0.2532) and the run time from 167\,s to 1.5\,s.
+
+\subsection{Traces}
+
+We use production traces from Twitter's in-memory caches~\cite{yang2020twitter}. The published 1M-row
+samples cover 1--11 minutes, too short for TTLs to expire, so a 25--80M-request prefix of each full
+trace is streamed and converted to a binary format. Clusters were selected for TTLs from minutes to
+hours and a TTL-aware working set much smaller than the TTL-oblivious one (\cref{tab:traces}).
+
+\begin{table}[!htbp]
+\centering\small
+\caption{The eight Twitter clusters. \emph{Peak live bytes}: the maximum over time of the bytes of
+unexpired objects under an infinite cache, i.e.\ the TTL-aware working set.}
+\label{tab:traces}
+\begin{tabular}{rrrrlrr}
+\toprule
+cluster & requests & span & reads & median TTL (p10--p90) & footprint & peak live bytes \\
+\midrule
+4  & 80\,M & 7.4\,h  & 92\% & 300\,s (60\,s--4\,h)      & 1.97\,GB & 247\,MB \\
+6  & 60\,M & 1.6\,h  & 97\% & 543\,s (492--595\,s)      & 448\,MB  & 172\,MB \\
+7  & 60\,M & 11.5\,h & 81\% & 1.8\,h (1.6--2.0\,h)     & 5.64\,GB & 2.14\,GB \\
+16 & 60\,M & 1.7\,h  & 90\% & 1\,h                      & 258\,MB  & 183\,MB \\
+26 & 40\,M & 44.6\,h & 71\% & 60\,s (60--600\,s)       & 3.21\,GB & 59\,MB \\
+29 & 60\,M & 2.1\,h  & 86\% & 1\,h (1--2\,h)            & 3.16\,GB & 2.05\,GB \\
+42 & 60\,M & 4.2\,h  & 93\% & 600\,s (300--600\,s)      & 952\,MB  & 834\,MB \\
+50 & 25\,M & 33.5\,h & 48\% & 900\,s (900--1200\,s)     & 76.9\,GB & 7.25\,GB \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Benchmark traces.} For libCacheSim we build read-only traces
+(\texttt{make\_bench\_trace}): writes are used only to learn each key's TTL and size. Each read
+carries the TTL of the key's most recent write (or the trace's median TTL if the key was never
+written), and its size is the last non-zero size seen for the key in the window.
+
+\paragraph{Multi-tenant mixes.} The 8 clusters are the tenants. A mix of $K$ tenants merges the
+traces by timestamp (all start at $t=0$), salts keys per tenant so tenants never share objects, and
+stores the tenant in the top byte of the object id. The window is the shortest trace span in the mix,
+so every tenant is active throughout. We use all 28 pairs plus the all-8 mix (29 mixes). C2 ignores
+TTLs (as the SIEVE paper does), so its effects come from eviction alone; C3 keeps every tenant's TTLs.
+
+\subsection{Request semantics}
+
+\begin{itemize}
+\item \textbf{Demand fill.} A read miss inserts the object, as in libCacheSim and the SIEVE paper's
+evaluation.
+\item \textbf{Lazy expiry (the baseline).} A request for an expired object removes it and counts as a
+miss; the refetched object is reinserted as new.
+\item \textbf{Writes} (in \texttt{ttlsim}) upsert size and TTL in place and count as an access;
+\texttt{delete} removes.
+\item \textbf{Look-aside fill write.} Under demand fill, the client's own fill write after a miss
+(the next trace record for that key) would count as a hit and set SIEVE's visited bit. The
+robustness replay (\cref{sec:r-c1-sim}) and all multi-tenant replays treat the first write within
+5\,s of a read-miss insert as the fill.
+\end{itemize}
+
+\paragraph{A methodology correction.} Our first grid filled the cache only on the trace's own writes
+(no fill on read miss). A sanity check failed: removing expired objects \emph{later} gave a
+\emph{lower} miss ratio than removing them on time (exact index 0.4832; 10\,s scan 0.4282). The cause
+is a replay artifact: when the simulated cache evicts an object production kept, its reads miss until
+production happens to rewrite it, up to a full TTL later. Under demand fill the same experiment is
+monotonic (exact 0.2390 $<$ SIEVE-TTL 0.2394 $<$ 10\,s scan 0.2397 $<$ lazy SIEVE 0.2401). The
+discarded results are kept but not used.
+
+\subsection{Cache sizes}
+
+\begin{itemize}
+\item \textbf{TTL experiments (C1, C3, C4):} a fraction of the trace's (or mix's) peak live bytes:
+0.1, 0.25, 0.5, 0.75, 1, 1.5 in the simulator; 0.1, 0.25, 0.5, 1 in the C1/C4 benchmarks; 0.1 and
+0.25 in C3. At or above 1$\times$, a cache with perfect expiry needs no capacity evictions, so extra
+misses are caused purely by expired objects. Footprint-based sizes are meaningless when most of the
+footprint expires.
+\item \textbf{C2 (no TTL):} 1\% and 10\% of the mix's merged footprint.
+\end{itemize}
+
+\subsection{Metrics}
+
+The first 20\% of every trace (by time) is warm-up and not measured.
+\begin{itemize}
+\item \textbf{Miss ratio:} read misses / reads; a read of an expired copy is a miss.
+\item \textbf{Expired memory:} time-averaged bytes of resident-but-expired objects / capacity,
+computed exactly with a Fenwick tree indexed by expiry second.
+\item \textbf{TTL penalty:} miss ratio under lazy expiry minus the miss ratio with an exact expiry
+index, for the same base policy and size.
+\item \textbf{Sharing harm} of tenant $t$: $h_t = m_t(\text{shared}) - m_t(\text{private})$, where the
+private reference is the tenant alone in a $C/K$ partition. In C2 the private reference runs SIEVE;
+in C3 it runs SIEVE-TTL, the best single-tenant policy we have. \textbf{Worst-tenant harm} $=\max_t h_t$
+(fairness), in percentage points (pp). \textbf{Overall miss ratio} over all reads (efficiency).
+\item \textbf{Head-to-head:} mean relative miss-ratio reduction $(m_\text{them}-m_\text{us})/m_\text{them}$
+over common points, and the number of points better/worse (ties within 0.05--0.1\% relative are
+not counted).
+\item \textbf{Throughput} (C4): million requests per second, best of 3 repetitions, and
+queue-lock acquisitions per request.
+\end{itemize}
+
+\subsection{TTL correctness audit and two views}
+\label{sec:audit}
+
+The benchmark driver independently tracks every cached copy's expiry and counts \emph{illegal hits}
+(hits on a copy that should have expired). On the 8M-request check trace:
+\begin{itemize}
+\item FIFO, LRU, CLOCK, TwoQ, Hyperbolic, SIEVE, every SIEVE extension except ARC-SIEVE, and all our
+algorithms are correct (0 illegal hits).
+\item LHD ignores TTLs; it runs with driver-enforced removal.
+\item ARC and LeCaR crash after a TTL removal (duplicate hashtable insert); TwoQ and TwoQ-SIEVE crash
+at one point.
+\item CACHEUS (1.84M illegal hits), TinyLFU (1.28M), S3-FIFO (494k) and ARC-SIEVE (102k) serve
+expired objects, so their native miss ratios are invalid.
+\end{itemize}
+Hence two views. \textbf{View A} is each algorithm's native lazy expiry, for algorithms that pass the
+audit. \textbf{View B} (\emph{refresh in place}) hides TTLs from the algorithm: the driver counts a
+request for an expired copy as a miss and leaves the copy in place, refreshed. Every algorithm runs in
+view B, which is the apples-to-apples comparison for the algorithms that fail the audit. Our
+algorithms always run natively.
+
+%=====================================================================
+\section{Designs}
+\label{sec:design}
+%=====================================================================
+
+\subsection{C1: SIEVE-TTL}
+\label{sec:d-c1}
+
+SIEVE-TTL keeps SIEVE's queue, bit and hand, and uses only the expiry timestamp every TTL cache
+stores anyway (\cref{alg:sievettl}).
+\begin{itemize}
+\item \textbf{M1, expiry-aware hand.} The hand evicts an expired object even if its bit is set.
+Cost: one timestamp comparison per hand step.
+\item \textbf{M2, request-paced reaper.} A second cursor walks the queue from tail to head,
+examining $k$ objects per request (default $k=1$) and removing expired ones. Work is bounded and
+spread evenly; there is no stop-the-world scan. Cost: one pointer per cache.
+\item \textbf{M3, refresh in place.} Under lazy expiry a re-requested expired object is deleted and
+reinserted as \emph{new and unvisited}: SIEVE throws away exactly the popularity evidence it relies on
+(LRU is barely affected, since a reinsertion goes to the head anyway). M3 counts the request as a
+miss but refreshes the copy in place (new expiry and size) and marks it visited.
+\item \textbf{M4, reap but remember (expiry ghost).} Reaping can hurt when expired keys are
+re-requested soon after expiry. An object removed \emph{because it expired} frees its bytes
+immediately, but its key enters a bounded FIFO ghost of $f\times$(number of cached objects) keys,
+$f=0.25$. A key reinserted while in the ghost is inserted as visited. Cost: about 6\,B per cached
+object, against 16\,B for an exact expiry index.
+\end{itemize}
+
+\begin{algorithm}[t]
+\caption{SIEVE-TTL (C1). Changes to SIEVE are marked M1--M4.}
+\label{alg:sievettl}
+\begin{algorithmic}[1]
+\Procedure{Request}{$x$, now}
+  \State \textsc{Reap}($k$, now) \Comment{M2: C1 runs it on \emph{every} request}
+  \If{$x$ resident and unexpired} \State $x.\mathit{visited}\gets1$; \Return hit \EndIf
+  \If{$x$ resident and expired} \Comment{M3}
+    \State refresh $x$'s expiry and size in place; $x.\mathit{visited}\gets1$; \Return miss
+  \EndIf
+  \State \textsc{Insert}($x$); \textbf{if} $x\in$ \textit{ghost} \textbf{then} $x.\mathit{visited}\gets1$ \Comment{M4}
+  \While{used $>$ capacity} \textsc{Evict}(now) \EndWhile
+  \State \Return miss
+\EndProcedure
+\Procedure{Evict}{now}
+  \State $o \gets$ \textit{hand} if set, else \textit{tail}
+  \While{$o.\mathit{visited}$ \textbf{and not} expired($o$)} \Comment{M1: no second chance for the dead}
+    \State $o.\mathit{visited}\gets0$; $o\gets o.\mathit{prev}$ or \textit{tail}
+  \EndWhile
+  \State $\mathit{hand}\gets o.\mathit{prev}$; \textbf{if} expired($o$) \textbf{then} add $o.\mathit{key}$ to \textit{ghost}; remove $o$
+\EndProcedure
+\Procedure{Reap}{$k$, now}
+  \For{$k$ steps}
+    \State $o\gets$ \textit{reaper} if set, else \textit{tail}; $\mathit{reaper}\gets o.\mathit{prev}$
+    \If{expired($o$)} add $o.\mathit{key}$ to \textit{ghost} \Comment{M4}; remove $o$ \EndIf
+  \EndFor
+\EndProcedure
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Composition with GhostSIEVE.} With \texttt{ghost=1,ghost-evict=1} the same ghost also
+remembers ordinarily evicted keys, which is GhostSIEVE's idea~\cite{ghostsieve}. This gives
+\emph{SIEVE-TTL + GhostSIEVE}, showing that the TTL mechanisms are orthogonal to eviction-side
+extensions.
+
+\paragraph{Rejected alternatives.} Variants deciding \emph{whether} to reap (grace periods, a
+sampled ghost value estimate, a garbage-fraction trigger, cold-only reaping), an adaptive reaper
+budget and a survivor-zone reaper were evaluated and rejected; they remain available as parameters.
+
+\FloatBarrier
+\subsection{C2: SIEVE-MT}
+\label{sec:d-c2}
+
+\paragraph{Diagnosis.} In one shared SIEVE queue, the hand's sweep speed is set by the
+\emph{aggregate} eviction volume. A neighbour with large objects or high churn sweeps the hand around
+quickly, so a slower tenant's objects lose their visited bits before they are re-read. A per-tenant
+reservation (our first design, guard v1) protects the \emph{quantity} of cache a tenant holds but
+not the \emph{quality} of what it keeps.
+
+\paragraph{Design.} Each tenant $t$ has its own SIEVE queue and hand (a plain SIEVE sub-cache), so its
+objects are judged only against its own insertions. Capacity $C$ is shared. On overflow a victim
+tenant $v$ is chosen and $v$'s own hand evicts one object:
+\begin{itemize}
+\item \texttt{fair}: $v=\arg\max_t \mathit{used}_t/(C/K)$ (max-min fair, work-conserving);
+\item \texttt{utility}: each tenant keeps a FIFO ghost of recently evicted keys
+($0.25\,C/K$ bytes; hit counters halved every 100k requests); $v$ is the tenant with the fewest ghost
+hits per ghost byte among tenants holding more than $f\,C/K$ (floor $f=0.5$; $f=0.75$ is the fairer
+setting). If no tenant is above its floor, the fair rule applies;
+\item \texttt{static}: tenant $t$ never exceeds $C/K$ (private partitions, the reference).
+\end{itemize}
+Per object the state is SIEVE's bit; per tenant a head, tail, hand, byte counter and (utility) a
+ghost; per eviction an $O(K)$ victim choice. Hits are unchanged.
+
+\FloatBarrier
+\subsection{C3: SIEVE-MT-TTL}
+\label{sec:d-c3}
+
+C3 is C2 whose per-tenant sub-caches are C1 (\cref{alg:mtttl}). Each tenant's expiry is handled as in
+C1 (M1--M4, its reaper paced by its own requests); capacity and the victim choice are C2's. The
+memory cost is the sum of the parents' (the per-tenant eviction ghost in utility mode and C1's
+expiry ghost), with no per-object field beyond SIEVE's bit and the expiry time. The only interface
+change is an external reaper entry point (\texttt{SieveTTL\_reap\_n}) so the wrapper can drive a
+sub-cache's reaper.
+
+\begin{algorithm}[t]
+\caption{SIEVE-MT-TTL (C3): C2's victim choice over C1 sub-caches.}
+\label{alg:mtttl}
+\begin{algorithmic}[1]
+\Procedure{Request}{$x$, now} \Comment{$t$ = tenant of $x$; $S_t$ = its SIEVE-TTL sub-cache}
+  \State $S_t$.\textsc{Reap}($k$, now) \Comment{C1's M2, paced by tenant $t$'s own requests}
+  \State $r \gets S_t$.\textsc{Request}($x$, now) \Comment{M1, M3, M4 inside $S_t$}
+  \If{$r$ = miss and $x$ was in $t$'s eviction ghost} $\mathit{ghits}_t \mathrel{+}= 1$ \EndIf
+  \While{$\sum_u \mathit{used}_u > C$}
+    \State $v\gets$ \textsc{PickVictim}() \Comment{fair or utility (C2)}
+    \State $o\gets S_v$.\textsc{Evict}(now); add $o.\mathit{key}$ to $v$'s eviction ghost
+  \EndWhile
+\EndProcedure
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Mechanisms tried and rejected.} Four cross-tenant TTL mechanisms, which only make sense
+when both problems occur together, were evaluated (\cref{tab:c3-rejected}): T2, a reaper directed at
+the tenant with the most estimated garbage; T3, reclaiming expired objects before evicting live ones;
+T4, counting only ghost hits whose evicted copy would still be fresh; and T5, charging tenant shares on
+estimated live bytes. None paid for itself; the plain composition is the design.
+
+\FloatBarrier
+\subsection{C4: miss-path reaper and a concurrent SIEVE-TTL}
+\label{sec:d-c4}
+
+\paragraph{The scalability problem.} SIEVE's selling point beyond miss ratio is that a hit only
+stores a bit, so hits scale across cores without a lock~\cite{zhang2024sieve}. C1's reaper advances
+on \emph{every} request, and the reaper walks the shared queue, so every request (hit or miss) must
+take the eviction-queue lock. C1 thus gives back the property that made SIEVE attractive.
+
+\paragraph{Design.} \emph{Reaper on the miss path} (\texttt{reap-on=miss}): $k$ reaper steps per miss
+instead of one per request. A miss already takes the queue lock to insert and evict, so the reaper's
+work rides on a lock acquisition that happens anyway, and a hit never touches the queue. Garbage is
+created at the rate of insertions, which is the miss rate, so pacing the reaper by misses tracks the
+creation of garbage; $k$ compensates for the lower step rate.
+
+\paragraph{Concurrent cache for the measurement.} libCacheSim is single-threaded, so we wrote a real
+concurrent cache (\texttt{conc\_bench.cpp}) organized like the SIEVE paper's prototype: a hash table
+with 4096 striped locks and one lock for the eviction queue (\texttt{os\_unfair\_lock}). Policies:
+\begin{itemize}
+\item \texttt{lru}: a hit moves the object to the head, so the queue lock is taken on every hit;
+\item \texttt{sieve}: a hit is a relaxed atomic store of the visited bit; the queue lock only on misses;
+\item \texttt{ttl-req}: SIEVE-TTL as in C1, the reaper on every request, so the queue lock on every request;
+\item \texttt{ttl-miss}: SIEVE-TTL with the reaper on misses only (C4).
+\end{itemize}
+All TTL variants have M1, M3 (refreshing an expired copy needs only the stripe lock) and M4 (under the
+queue lock on the miss path). Lock order is stripe $\rightarrow$ queue; a lazily expired node unlinked
+concurrently by an evictor is freed by exactly one owner.
+
+%=====================================================================
+\section{Experimental setup}
+\label{sec:setup}
+%=====================================================================
+
+\subsection{Competitors}
+
+\paragraph{The SIEVE paper's baselines} (libCacheSim implementations): FIFO, LRU, CLOCK,
+ARC~\cite{megiddo2003arc}, TwoQ~\cite{johnson1994twoq}, W-TinyLFU~\cite{einziger2017tinylfu},
+LHD~\cite{beckmann2018lhd}, CACHEUS~\cite{rodriguez2021cacheus}, LeCaR~\cite{vietri2018lecar},
+Hyperbolic~\cite{blankstein2017hyperbolic}, B-LRU (LRU with Bloom-filter admission~\cite{maggs2015nuggets})
+and S3-FIFO~\cite{yang2023s3fifo}. LIRS~\cite{jiang2002lirs} is excluded: libCacheSim's LIRS took more
+than 11 minutes per 8M requests on these traces.
+
+\paragraph{SIEVE extensions from our 74-paper citation survey.} The papers publish no code, so each
+was reimplemented in libCacheSim from its pseudocode or equations (\cref{tab:competitors}).
+
+\begin{table}[!htbp]
+\centering\small
+\caption{SIEVE extensions used as competitors and the fidelity of our reimplementation.}
+\label{tab:competitors}
+\begin{tabularx}{\textwidth}{@{}lXl@{}}
+\toprule
+competitor & what it does & fidelity \\
+\midrule
+SIEVE-k~\cite{brooker2023sievek} & a $k$-level counter instead of a bit; the hand decrements & exact ($k=2$) \\
+GhostSIEVE~\cite{ghostsieve} & a ghost of evicted keys; a ghost hit is inserted as visited & exact (Alg.~1) \\
+Length-aware SIEVE~\cite{tanvir2026length} & dual thresholds on object size relative to the running mean & exact equations \\
+ARC-SIEVE, TwoQ-SIEVE~\cite{zhang2024sieve} & libCacheSim's ARC and 2Q with SIEVE replacing CLOCK (the paper's ``turn-key'' use) & as in the paper \\
+SR-SIEVE~\cite{zheng2026srgadgets} & probabilistic bypass plus a recency guard & reconstruction \\
+Randomized SIEVE~\cite{wang2026randomized} & 4-bit counters, random-sampling eviction & approximation \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Not included:} Mobius (a lock-free design that keeps SIEVE's hit ratio), dSIEVE (paper not found),}\\
+\multicolumn{3}{@{}l}{BitSIEVE (a data-structure speed-up with $<$1\% hit-ratio change).}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Experiment grids}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Experiment grids. A \emph{point} is one trace (or mix) at one cache size.}
+\label{tab:grids}
+\begin{tabularx}{\textwidth}{@{}lXrr@{}}
+\toprule
+experiment & traces $\times$ sizes, algorithms & points & runs \\
+\midrule
+C1 characterization (\texttt{ttlsim}) & 8 traces $\times$ 6 sizes (0.1--1.5$\times$ live); 10 policies & 48 & 480 \\
+C1 sensitivity & 8 $\times$ \{0.25, 1\}; reaper budget, scan period, metadata charged & 16 & 144 \\
+C1 robustness (look-aside replay) & 8 $\times$ 3 sizes; 6 policies & 24 & 144 \\
+C1 benchmark (libCacheSim) & 8 $\times$ \{0.1, 0.25, 0.5, 1\}; 12 baselines + 7 extensions, 2 views, 6 SIEVE-TTL variants & 32 & 1{,}278 \\
+C2 characterization (\texttt{mtsim}) & 28 pairs $\times$ \{1\%, 10\% of footprint\}; LRU/SIEVE shared and partitioned & 56 & --- \\
+C2 benchmark (libCacheSim) & 29 mixes $\times$ \{1\%, 10\%\}; 12 baselines + 6 extensions + ours & 58 & 1{,}392 \\
+C3 probe & 6 mixes $\times$ \{0.1, 0.25 of peak live\}; 18 configurations & 12 & 216 \\
+C3 benchmark & 29 mixes (TTLs kept) $\times$ \{0.1, 0.25\}; 7 competitors + C1, C2, C3, references & 58 & 870 \\
+C4 miss-ratio parity & 8 traces $\times$ \{0.1, 0.25, 0.5, 1\}; reaper per request, on miss $k\in\{1,2,4,8\}$, none & 32 & 192 \\
+C4 throughput & 4 traces; 4 policies (+$k\in\{1,2,4\}$); 1/2/4/8 threads; 20M requests; best of 3 & --- & 96 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The C3 benchmark uses the competitors that were strongest in the C1 and C2 benchmarks (LRU, LHD,
+S3-FIFO, TinyLFU, SIEVE, GhostSIEVE, SR-SIEVE); the weaker baselines are fully covered there.
+Algorithms failing the audit (\cref{sec:audit}) run in view B.
+
+\subsection{Platform}
+
+All experiments run on one Apple M4 machine (4 performance and 6 efficiency cores, 16\,GB RAM,
+macOS 26.4), compiled with Apple clang at \texttt{-O2}, at most 3--6 simulator processes in parallel to
+avoid memory pressure. Throughput runs ran alone on an otherwise idle machine. The C4 cache uses
+\texttt{os\_unfair\_lock}; the first 20\% of each throughput trace warms the cache single-threaded and is
+not timed; threads replay interleaved requests $i, i+T, i+2T,\dots$
+
+%=====================================================================
+\section{Results}
+\label{sec:results}
+%=====================================================================
+
+\subsection{C1: SIEVE-TTL}
+\label{sec:r-c1}
+
+\subsubsection{Characterization in the simulator}
+\label{sec:r-c1-sim}
+
+\paragraph{Lazy expiry hurts SIEVE far more than LRU.} LRU's TTL penalty is at most 1\pp{} on every
+trace and size; SIEVE's reaches 43--44\pp{} on cluster 50 (\cref{fig:c1-penalty}). At half the live
+working set, original SIEVE has a higher miss ratio than LRU on \textbf{7 of 8} traces. On average
+SIEVE wastes 13--44\% of capacity on expired objects (\cref{fig:c1-expired}).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/c1_ttl_penalty.pdf}
+\caption{TTL penalty: miss ratio under lazy expiry minus with an exact expiry index, per trace
+(\texttt{ttlsim}). The cluster 50 bars are clipped.}
+\label{fig:c1-penalty}
+\end{figure}
+
+\paragraph{A TTL-induced memory leak in SIEVE.} On cluster 50 (52\% writes, about 67\,KB values) the
+hand \emph{never wraps}: new objects arrive at the head as fast as the hand advances, so it never
+returns to the tail. The visited survivors it already passed expire, and with lazy expiry nothing
+examines them again: 95\% of capacity holds expired data and the miss ratio is 0.84--0.97 at every
+size (LRU: 0.43--0.92). M1 cannot help, because the hand never reaches the dead objects; the reaper
+does (0.873 $\rightarrow$ 0.434 at 1$\times$, equal to LRU and to the exact index;
+\cref{fig:c1-leak}). This failure cannot occur in LRU, and is invisible when objects never die.
+
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{figures/c1_expired_memory.pdf}
+\caption{Expired memory (mean over 8 traces).}\label{fig:c1-expired}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{figures/c1_leak_c50.pdf}
+\caption{The cluster 50 leak.}\label{fig:c1-leak}\end{subfigure}
+\caption{SIEVE-TTL (M1+M2) removes about 89\% of expired memory with no per-object metadata.}
+\end{figure}
+
+\paragraph{Cost and sensitivity.} \Cref{tab:c1-cost} compares the expiry mechanisms at 1$\times$.
+SIEVE-TTL examines one object per request and adds 0\,B per object; an exact index removes all expired
+memory but costs 16\,B per object. A reaper budget of $k=4$--8 matches the exact index (0.2612 vs
+0.2618 at 0.25$\times$). When per-object metadata is charged to capacity (48\,B per object for every
+policy, plus 16\,B for the index), SIEVE-TTL beats SIEVE with an exact index on 6 of 8 traces at
+0.25$\times$.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Expiry mechanisms, mean over 8 traces at 1$\times$ peak live bytes (\texttt{ttlsim}).}
+\label{tab:c1-cost}
+\begin{tabular}{lrrrr}
+\toprule
+mechanism & \shortstack[r]{expired\\memory} & \shortstack[r]{live objects\\evicted} & \shortstack[r]{expiry work\\per request} & \shortstack[r]{metadata\\per object} \\
+\midrule
+SIEVE (lazy) & 34.1\% & 3.02\,M & 0 & 0\,B \\
+SIEVE + M1 & 29.0\% & 2.70\,M & 0 & 0\,B \\
+\ours{SIEVE-TTL (M1+M2)} & \ours{3.9\%} & \ours{0.80\,M} & \ours{1.0} & \ours{0\,B} \\
+SIEVE + periodic scan (60\,s) & 1.4\% & 0.67\,M & 4.0 & 0\,B \\
+SIEVE + exact expiry index & 0\% & 0.47\,M & 0.47 heap ops & 16\,B \\
+LRU (lazy) & 24.3\% & 0.84\,M & 0 & 0\,B \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Robustness to the replay model.} Under the look-aside replay that does not count the
+client's fill write as reuse, every conclusion holds and the gains grow: mean reduction over SIEVE
+16.3\% at 0.5$\times$ and 21.5\% at 1$\times$ (main replay: 5.5\% and 7.4\%), up to 68.3\%.
+
+\FloatBarrier
+\subsubsection{Benchmark inside libCacheSim}
+
+\Cref{fig:c1-ranking} ranks every algorithm by mean miss ratio over the 32 points;
+\cref{fig:c1-curves} shows the curves per trace, and \cref{tab:c1-h2h} the head-to-head.
+The benchmark also led to M3 and M4 (\cref{fig:c1-ablation}).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/c1_bench_ranking.pdf}
+\caption{C1 benchmark: mean miss ratio over 32 points (8 traces $\times$ 4 sizes) inside
+libCacheSim. Blue: ours; orange: SIEVE. $\dagger$: fails the TTL audit natively, shown in view B
+(refresh in place). Randomized SIEVE (an approximation) is omitted.}
+\label{fig:c1-ranking}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/c1_bench_curves.pdf}
+\caption{Miss ratio against cache size, per trace (libCacheSim, view A).}
+\label{fig:c1-curves}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{SIEVE-TTL final (M1+M2+M3+M4, mean miss ratio 0.2777) against each competitor, 32 points.}
+\label{tab:c1-h2h}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrr}
+\toprule
+competitor & mean miss ratio & ours better / worse & mean relative reduction \\
+\midrule
+SIEVE (lazy expiry) & 0.3505 & \ours{31 / 0} (1 tie) & \ours{+17.6\%} (up to 65.9\%) \\
+SIEVE-k & 0.3528 & 30 / 2 & +18.0\% \\
+Length-aware SIEVE & 0.3166 & 27 / 5 & +11.0\% \\
+TwoQ-SIEVE & 0.3130 & 25 / 4 & +8.7\% \\
+SIEVE with refresh in place (view B) & 0.2980 & 23 / 6 & +3.5\% \\
+LRU (lazy) & 0.2768 & 19 / 10 & +1.1\% \\
+GhostSIEVE / SR-SIEVE & 0.2732 / 0.2733 & 19 / 13 each & +0.6\% / +0.4\% \\
+LHD (driver-enforced expiry) & 0.2515 & 9 / 22 & $-$8.3\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.5\textwidth]{figures/c1_ablation.pdf}
+\caption{C1 ablation inside libCacheSim (mean over 32 points). M4 beats M1+M2+M3 on 18 points
+(4 worse).}
+\label{fig:c1-ablation}
+\end{figure}
+
+\paragraph{Findings.}
+\begin{itemize}
+\item SIEVE-TTL is better than SIEVE on 31 of 32 points and worse on none. The reduction grows with
+cache size: \ConeRedTen\% at 0.1$\times$, \ConeRedQuarter\% at 0.25$\times$, \ConeRedHalf\% at
+0.5$\times$ and \ConeRedOne\% at 1$\times$.
+\item SIEVE's TTL gap to LRU closes: lazy SIEVE is worse than LRU on 23 of 32 points; SIEVE-TTL is
+better than LRU on 19 and worse on 10.
+\item Composed with GhostSIEVE, SIEVE-TTL has a mean miss ratio of 0.2658, the lowest of all 33
+algorithm/view configurations except LHD. It beats GhostSIEVE itself on 31 of 32 points (0 worse) and
+SR-SIEVE on 32 of 32.
+\end{itemize}
+
+\FloatBarrier
+\subsection{C2: SIEVE-MT}
+\label{sec:r-c2}
+
+\paragraph{Characterization.} Shared SIEVE is more efficient than shared LRU (overall miss
+$-5.9$\pp{} at 1\% of the footprint, $-1.6$\pp{} at 10\%) and on average about as fair. But SIEVE
+has pathological pairs: in 26+50 at 10\%, cluster 26 is harmed by 34.7\pp{} under SIEVE and 1.8\pp{}
+under LRU. Cluster 26 holds only 12--14\% of a shared cache, against 50\% when partitioned.
+
+\paragraph{What did not work.} Guard v1 (a per-tenant reservation of $0.5\,C/K$ inside SIEVE's single
+queue) reduces mean harm (7.7 $\rightarrow$ 5.9\pp{} at 1\%) but leaves 26+50 unchanged at about
+42\pp{}: with the guard cluster 26 holds 47\% of the cache yet its miss ratio stays at 0.54 (0.11
+private). A controlled experiment that slows one tenant's timestamps by $s=1$--16 shows that
+rate-driven unfairness grows with $s$ but equally for SIEVE and LRU; what is SIEVE-specific is the
+clock coupling.
+
+\paragraph{Benchmark (58 points).} \Cref{fig:c2} and \cref{tab:c2} summarize.
+\begin{itemize}
+\item SIEVE-MT utility is 9.3\% more efficient than shared SIEVE (37/21 points) \emph{and} fairer
+(4.9\pp{} less worst-tenant harm, 42/16 points). It ranks third of 24 configurations on efficiency
+(behind LHD and TinyLFU) and caps the worst tenant at 30.5\pp{}, where every shared policy reaches
+35--56\pp.
+\item With floor 0.75, mean harm is 1.64\pp{} (LHD 3.68) and the maximum 12.8\pp{} (LHD 35.1), while
+it is still more efficient than SIEVE, LRU and every SIEVE extension.
+\item SIEVE-MT fair has harm $\le$0.46\pp{} at every point and is more efficient than private
+partitions (0.2336 vs 0.2352), since unused shares are lent out.
+\end{itemize}
+
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{figures/c2_pareto.pdf}
+\caption{Efficiency against fairness (lower-left is better).}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{figures/c2_harm_cdf.pdf}
+\caption{Distribution of worst-tenant harm.}\end{subfigure}
+\caption{C2 benchmark: 29 mixes $\times$ 2 sizes, no TTLs. Harm is measured against private SIEVE
+partitions.}
+\label{fig:c2}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{C2 benchmark, selected rows of 24 (58 points).}
+\label{tab:c2}
+\begin{tabular}{lrrrr}
+\toprule
+algorithm & mean overall miss & \multicolumn{3}{c}{worst-tenant harm (pp): mean / median / max} \\
+\midrule
+LHD & 0.1891 & 3.68 & 0.73 & 35.1 \\
+TinyLFU & 0.2118 & 7.11 & 4.05 & 55.9 \\
+\ours{SIEVE-MT utility $f=0.5$} & \ours{0.2133} & 3.92 & 1.57 & 30.5 \\
+S3-FIFO & 0.2138 & 7.02 & 3.46 & 55.5 \\
+\ours{SIEVE-MT utility $f=0.75$} & 0.2210 & \ours{1.64} & 0.75 & \ours{12.8} \\
+GhostSIEVE & 0.2215 & 7.09 & 3.61 & 55.4 \\
+SIEVE & 0.2285 & 8.86 & 3.79 & 56.2 \\
+SIEVE + guard v1 (ours) & 0.2311 & 6.62 & 2.86 & 40.8 \\
+\ours{SIEVE-MT fair} & 0.2336 & \ours{0.01} & 0.00 & \ours{0.46} \\
+Private SIEVE partitions & 0.2352 & 0 & 0 & 0 \\
+LRU & 0.2511 & 9.09 & 5.39 & 54.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\FloatBarrier
+\subsection{C3: SIEVE-MT-TTL}
+\label{sec:r-c3}
+
+\paragraph{Each contribution alone fixes half of the problem.} \Cref{fig:c3-mot} shows cluster 26
+sharing a cache with cluster 50 (the garbage-heavy tenant) at 0.1$\times$ peak live bytes.
+\begin{itemize}
+\item \textbf{Shared SIEVE.} Cluster 50's expired objects fill the queue (C1's leak) and drag cluster
+26 from \MotPriv{} (private) to \MotSIEVE{}. \emph{One tenant's expired data harms another tenant}:
+a cross-tenant TTL harm that appears in neither earlier contribution.
+\item \textbf{C1 alone} reclaims the garbage, but both tenants are still judged by one hand
+(cluster 26: \MotConeA).
+\item \textbf{C2 alone} isolates cluster 26, but cluster 50's own partition still fills with expired
+data (cluster 50: \MotCtwo).
+\item \textbf{C3} fixes both: cluster 26 is at its private value (\MotCthreeA) and cluster 50 at
+\MotCthreeB, better than in its private SIEVE-TTL partition, because it borrows cluster 26's unused
+share.
+\end{itemize}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/c3_motivation.pdf}
+\caption{Per-tenant miss ratio for the mix 26+50 at 0.1$\times$ peak live bytes.}
+\label{fig:c3-mot}
+\end{figure}
+
+\paragraph{Benchmark (58 points: 29 mixes with TTLs $\times$ 2 sizes).}
+\Cref{tab:c3-summary,tab:c3-h2h} and \cref{fig:c3} give the results. All SIEVE-MT-TTL runs have
+\CthreeIllegal{} illegal hits.
+\begin{itemize}
+\item \textbf{The composition beats both parents.} C3 utility has a mean miss ratio of \CthreeUmiss,
+against \ConeAmiss{} for C1 alone and \CtwoUmiss{} for C2 alone: \CthreeVsConeA\% better than C1
+(\CthreeVsConeAwl{} points) and \CthreeVsCtwoU\% better than C2 (\CthreeVsCtwoUwl). It is also
+fairer than C1 alone (mean harm \CthreeUharm{} vs \ConeAharm\pp; maximum \CthreeUmaxh{} vs
+\ConeAmaxh\pp).
+\item \textbf{Against the field.} C3 utility is \CthreeVsSIEVE\% better than SIEVE
+(\CthreeVsSIEVEwl), \CthreeVsLRU\% better than LRU, and better than GhostSIEVE, SR-SIEVE, S3-FIFO
+and TinyLFU on average. Only LHD is more efficient (\CthreeVsLHD\%, \CthreeVsLHDwl).
+\item \textbf{C3 fair is a free lunch.} Zero harm at every point (max \CthreeFmaxh\pp), with a lower
+miss ratio than private SIEVE-TTL partitions (\CthreeFmiss{} vs \PrivTTLmiss) and within 1\% of C1
+alone, whose worst tenant is harmed by up to \ConeAmaxh\pp.
+\item \textbf{The floor is a clean efficiency/fairness knob.} At $f=0.75$ the mean harm is
+\CthreeUsevharm\pp{} (LHD \LHDthreeharm) and the maximum \CthreeUsevmaxh\pp{} (LHD \LHDthreemaxh),
+with a miss ratio of \CthreeUsevmiss.
+\end{itemize}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{C3 benchmark: every configuration with all 58 points, sorted by miss ratio. Harm is against
+private SIEVE-TTL partitions of $C/K$ bytes.}
+\label{tab:c3-summary}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrr}
+\toprule
+algorithm & mean miss & \multicolumn{3}{c}{worst-tenant harm (pp): mean / median / max} \\
+\midrule
+\inputrows{generated/c3_summary_table.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{C3 head-to-head: mean relative miss-ratio reduction of each C3 setting against each
+competitor, and points better/worse (58 points).}
+\label{tab:c3-h2h}
+\begin{tabular}{lrrrrrr}
+\toprule
+& \multicolumn{2}{c}{C3 utility $f=0.5$} & \multicolumn{2}{c}{C3 utility $f=0.75$} & \multicolumn{2}{c}{C3 fair} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+vs & reduction & b/w & reduction & b/w & reduction & b/w \\
+\midrule
+\inputrows{generated/c3_h2h_table.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{figures/c3_pareto.pdf}
+\caption{Efficiency against fairness. Blue: C3; green: C1 or C2 alone.}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{figures/c3_harm_cdf.pdf}
+\caption{Distribution of worst-tenant harm.}\end{subfigure}\\[4pt]
+\begin{subfigure}{0.7\textwidth}\includegraphics[width=\linewidth]{figures/c3_head_to_head.pdf}
+\caption{C3 utility against each competitor.}\end{subfigure}
+\caption{C3 benchmark (29 mixes with TTLs $\times$ 2 sizes).}
+\label{fig:c3}
+\end{figure}
+
+\paragraph{Weak spot.} C3 utility's worst point is a \CthreeUmaxh\pp{} harm, against
+\LHDthreemaxh\pp{} for LHD and \SIEVEthreemaxh\pp{} for SIEVE; the 0.75 floor brings it to
+\CthreeUsevmaxh\pp.
+
+\paragraph{C1's M4 is needed inside C3.} In the probe (6 mixes $\times$ 2 sizes), turning M4 off in
+the sub-caches raises C3 utility's miss ratio from 0.1837 to 0.1887 and its worst harm from 9.2 to
+23.4\pp: expired keys that come back matter as much in a shared cache as in a private one.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Cross-tenant TTL mechanisms tried on top of C3 and rejected (probe, 12 points; plain
+composition T1: 0.1837).}
+\label{tab:c3-rejected}
+\begin{tabularx}{\textwidth}{@{}lrX@{}}
+\toprule
+mechanism & miss & why it fails \\
+\midrule
+T2 directed reaper & 0.1890 & a tenant's reaper already runs at its request rate, the rate at which it creates garbage; moving steps away from a busy tenant lets its garbage accumulate \\
+T3 reclaim before evict & 0.1868 & removes expired objects that were about to be refreshed in place (26+50 at 0.25$\times$: cluster 50 0.611 $\rightarrow$ 0.724): \emph{expired is not dead} \\
+T4 fresh-only ghost hits & 0.1870 & ghost hits on expired copies are still evidence of demand: with M3 a larger share keeps the copy and its popularity \\
+T5 live-byte shares & 0.1868 & the garbage estimate is noisy and expired bytes are reclaimed quickly anyway \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\FloatBarrier
+\subsection{C4: scalable SIEVE-TTL}
+\label{sec:r-c4}
+
+\paragraph{Miss-ratio parity.} \Cref{tab:c4-parity} and \cref{fig:c4-mr} compare the miss-path
+reaper with C1's per-request reaper on the 8 TTL traces at 4 sizes (libCacheSim; \CfourIllegal{}
+illegal hits). With $k=4$ steps per miss the miss ratio is \CfourKfourMean\% on average and at worst
+\CfourKfourWorst\%. One step per miss is not enough on cluster 50, and no reaper at all is up to
+\CfourNoneWorst\% worse, so the reaper itself remains necessary; only where it runs changes.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Miss-ratio change of the miss-path reaper relative to C1's per-request reaper (32 points;
+negative is better).}
+\label{tab:c4-parity}
+\begin{tabular}{lrrlr}
+\toprule
+reaper & mean & median & worst (point) & best \\
+\midrule
+\inputrows{generated/c4_parity_table.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{figures/c4_parity.pdf}
+\caption{All 32 points; bar = mean.}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{figures/c4_c50.pdf}
+\caption{Cluster 50, where reaping matters most.}\end{subfigure}
+\caption{C4: the miss-path reaper keeps C1's miss ratio.}
+\label{fig:c4-mr}
+\end{figure}
+
+\paragraph{Throughput.} \Cref{fig:c4-tp,tab:c4-tp} show the concurrent cache.
+\begin{itemize}
+\item \textbf{C1's reaper does not scale.} LRU takes the queue lock on every hit and C1's per-request
+reaper on every request (more than one acquisition per request), so neither scales: C1 never exceeds
+\TPconeMax{}M requests/s at any thread count.
+\item \textbf{C4 scales like SIEVE.} SIEVE and C4 take the queue lock only on misses (acquisitions per
+request equal the miss ratio). At 4 threads C4 is \TPspeedHiMin--\TPspeedHiMax$\times$ faster than
+C1 on the high-hit-ratio clusters 6, 16 and 42, and reaches \TPvsSieveMin--\TPvsSieveMax\% of plain
+SIEVE's throughput (peak \TPcfourMax{}M requests/s), with SIEVE-TTL's miss ratio.
+\item \textbf{The gain is proportional to the hit ratio.} On cluster 4 at 0.5$\times$, about a quarter
+of requests miss and still take the queue lock, so all policies are lock-bound and the gain is smaller
+(\TPspeedMin$\times$ at 4 threads, the low end of the range).
+\item Beyond 4 threads, throughput drops for every policy on several traces: the extra threads run on
+efficiency cores.
+\end{itemize}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/c4_throughput.pdf}
+\caption{Throughput of the concurrent cache (4096 lock stripes + one queue lock), best of 3 runs of
+20M requests. Clusters 6, 16, 42 at 1$\times$ peak live bytes; cluster 4 at 0.5$\times$.}
+\label{fig:c4-tp}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\footnotesize
+\caption{Throughput (M requests/s). Speed-up is C4 ($k=4$) over C1's per-request reaper. Queue
+locks per request and miss ratio are shown as C1 / C4.}
+\label{tab:c4-tp}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+trace & threads & LRU & SIEVE & C1 (per request) & C4 (on miss) & speed-up & queue locks/req & miss ratio \\
+\midrule
+\inputrows{generated/c4_throughput_table.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\FloatBarrier
+\paragraph{Robustness of utility mode (a finding, not a mechanism).} We also asked whether a tenant
+can game C2/C3's utility mode by generating ghost hits on purpose. A synthetic attacker tenant shares
+a 50\,MB cache with cluster 4 and replays scan, loop, or an adaptive ``chase'' loop that grows while it
+hits and shrinks while it misses. \Cref{tab:c4-attack} shows the victim's miss ratio: utility mode is
+already robust (the attacker's ghost gets few hits per byte), and two defenses that discount ghost hits
+by real hits or by visited-bit flips made the victim \emph{worse}, so they were rejected.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Victim (cluster 4) miss ratio with a synthetic attacker tenant, SIEVE-MT-TTL.}
+\label{tab:c4-attack}
+\begin{tabular}{lrrr}
+\toprule
+configuration & loop attacker & chase attacker & chase + hot set \\
+\midrule
+victim alone (reference) & 0.277 & 0.277 & 0.277 \\
+private partitions (\texttt{static}) & 0.359 & 0.359 & 0.359 \\
+\ours{utility (as designed)} & \ours{0.306} & \ours{0.306} & \ours{0.295} \\
+utility, credit = min(ghost hits, hits) & 0.306 & 0.330 & 0.295 \\
+utility, credit = min(ghost hits, bit flips) & 0.306 & 0.325 & 0.302 \\
+fair & 0.359 & 0.359 & 0.359 \\
+LRU (shared) & 0.378 & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=====================================================================
+\section{Discussion and limitations}
+%=====================================================================
+
+\begin{itemize}
+\item \textbf{LHD remains more efficient on average} in every benchmark. It is a learned policy with
+per-object statistics; our designs keep SIEVE's single bit per object. SIEVE-TTL + GhostSIEVE and
+C3 close most of the gap, and C2/C3 are fairer than LHD at the 0.75 floor.
+\item \textbf{Honest negatives.} Reclaiming expired objects can hurt SIEVE (cluster 26 at
+0.25$\times$ under the look-aside replay: M1 alone 0.508, SIEVE-TTL 0.591); M4 was added because of
+such cases. LRU with an exact index is the best policy on cluster 4 in the simulator.
+\item \textbf{Traces} come from one company (Twitter, 2020); clusters 16 and 29 cover fewer than two
+TTL periods. Read misses use the key's last written TTL, or the median TTL if never written.
+\item \textbf{Competitor fidelity.} SR-SIEVE is a reconstruction and Randomized SIEVE an approximation
+(\cref{tab:competitors}); both are labelled.
+\item \textbf{Throughput} is measured in our own concurrent cache, not in a production system. A
+memory-safety check with AddressSanitizer could not run: the ASan runtime hangs before
+\texttt{main} on macOS 26 (in \texttt{InitializeShadowMemory}); ThreadSanitizer also crashes on this
+platform. The lock order and the single-owner free path were checked by review.
+\item \textbf{Single machine.} 10 heterogeneous cores (4 performance + 6 efficiency); throughput at 8
+threads includes efficiency cores.
+\end{itemize}
+
+%=====================================================================
+\section{Reproducibility}
+%=====================================================================
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+artifact & path \\
+\midrule
+simulators & \texttt{src/ttlsim.cpp}, \texttt{src/mtsim.cpp}, \texttt{src/make\_bench\_trace.cpp} \\
+our algorithms in libCacheSim & \texttt{cache/eviction/SieveTTL.c} (C1, C4 \texttt{reap-on=miss}), \texttt{SieveMT.c} (C2, C3 with \texttt{ttl=1}) \\
+SIEVE extensions & \texttt{cache/eviction/SieveVariants.c}, \texttt{fifo/ARC\_SIEVE.c}, \texttt{fifo/TwoQ\_SIEVE.c} \\
+benchmark driver & \texttt{bin/bench/main.c} (TTL audit, two views, synthetic attacker) \\
+concurrent cache (C4) & \texttt{src/conc\_bench.cpp}, \texttt{scripts/run\_conc.sh} \\
+runners & \texttt{scripts/run\_experiments.py}, \texttt{run\_bench.py ttl|mt|mtttl}, \texttt{probe\_c3.py}, \texttt{probe\_c4.py} \\
+raw results & \texttt{results/*.jsonl}; every number behind every comparison as CSV in \texttt{results/tables/} \\
+this report's figures & \texttt{scripts/paper\_figs.py} (also writes \texttt{generated/*.tex}) \\
+libCacheSim changes & \texttt{libcachesim/sieve\_extensions.patch} (our algorithms and 6 bug fixes) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

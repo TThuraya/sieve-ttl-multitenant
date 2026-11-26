@@ -1,0 +1,25 @@
+algorithm,group,points,mean_overall_miss,mean_worst_harm_pp,median_worst_harm_pp,max_worst_harm_pp
+LHD,paper-baseline,58,0.1891,3.68,0.73,35.10
+TinyLFU,paper-baseline,58,0.2118,7.11,4.05,55.85
+SIEVE-MT utility f=0.5 (ours),ours,58,0.2133,3.92,1.57,30.53
+S3-FIFO,paper-baseline,58,0.2138,7.02,3.46,55.47
+"SIEVE-MT utility f=0.75 (ours, sensitivity)",ours,58,0.2210,1.64,0.75,12.77
+TwoQ-SIEVE (SIEVE paper),competitor,58,0.2214,8.46,4.07,55.43
+GhostSIEVE (Stanford),competitor,58,0.2215,7.09,3.61,55.36
+SR-SIEVE (reconstr.),competitor,58,0.2216,7.10,3.61,55.60
+TwoQ,paper-baseline,58,0.2222,7.84,3.91,55.20
+Length-aware SIEVE (Tanvir&Kesidis),competitor,58,0.2263,6.12,3.56,37.92
+SIEVE-k (Brooker),competitor,58,0.2282,9.64,4.07,54.64
+SIEVE,sieve,58,0.2285,8.86,3.79,56.17
+"SIEVE + tenant guard g=0.5 (ours, v1)",ours,58,0.2311,6.62,2.86,40.81
+LeCaR,paper-baseline,58,0.2314,7.61,3.22,54.83
+ARC-SIEVE (SIEVE paper),competitor,58,0.2320,10.44,5.18,58.98
+SIEVE-MT fair (ours),ours,58,0.2336,0.01,0.00,0.46
+CACHEUS,paper-baseline,58,0.2341,8.29,4.15,55.93
+Partitioned SIEVE (reference),reference,58,0.2352,0.00,0.00,0.00
+ARC,paper-baseline,58,0.2436,9.79,6.21,56.20
+Hyperbolic,paper-baseline,58,0.2479,9.58,5.47,54.32
+CLOCK,paper-baseline,58,0.2483,9.39,5.38,54.88
+LRU,paper-baseline,58,0.2511,9.09,5.39,54.75
+B-LRU,paper-baseline,58,0.2604,12.05,10.24,56.64
+FIFO,paper-baseline,58,0.2840,12.27,9.38,54.29

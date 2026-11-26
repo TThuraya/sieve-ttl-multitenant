@@ -1,0 +1,8 @@
+{"out":"traces/bench/c50.ttl.bin","inputs":"traces/bin/cluster50.bin","tenants":1,"window_s":120594,"reads":11947315,"footprint_bytes":55605913245,"peak_live_bytes":4177688389}
+{"out":"traces/bench/c26.ttl.bin","inputs":"traces/bin/cluster26.bin","tenants":1,"window_s":160677,"reads":28280990,"footprint_bytes":3216655627,"peak_live_bytes":40095393}
+{"out":"traces/bench/c42.ttl.bin","inputs":"traces/bin/cluster42.bin","tenants":1,"window_s":15294,"reads":55945080,"footprint_bytes":1229254082,"peak_live_bytes":383400003}
+{"out":"traces/bench/c7.ttl.bin","inputs":"traces/bin/cluster7.bin","tenants":1,"window_s":41427,"reads":48822354,"footprint_bytes":5663268586,"peak_live_bytes":2345019883}
+{"out":"traces/bench/c6.ttl.bin","inputs":"traces/bin/cluster6.bin","tenants":1,"window_s":5928,"reads":58450855,"footprint_bytes":465424247,"peak_live_bytes":183741680}
+{"out":"traces/bench/c16.ttl.bin","inputs":"traces/bin/cluster16.bin","tenants":1,"window_s":6192,"reads":53831263,"footprint_bytes":227119193,"peak_live_bytes":172278264}
+{"out":"traces/bench/c29.ttl.bin","inputs":"traces/bin/cluster29.bin","tenants":1,"window_s":7557,"reads":51624645,"footprint_bytes":2620247137,"peak_live_bytes":1546167540}
+{"out":"traces/bench/c4.ttl.bin","inputs":"traces/bin/cluster4.bin","tenants":1,"window_s":26621,"reads":73964097,"footprint_bytes":1969078740,"peak_live_bytes":203037857}

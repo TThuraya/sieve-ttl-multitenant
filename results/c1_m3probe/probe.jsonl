@@ -1,0 +1,35 @@
+{"cluster": 4, "size": 0.1, "variant": "M3 only", "miss": 0.359143, "illegal": 0, "sec": 129.85}
+{"cluster": 4, "size": 0.1, "variant": "M1+M3", "miss": 0.370728, "illegal": 0, "sec": 129.34}
+{"cluster": 4, "size": 0.1, "variant": "M2+M3", "miss": 0.466666, "illegal": 0, "sec": 137.92}
+{"cluster": 4, "size": 0.1, "variant": "M1+M2+M3", "miss": 0.466666, "illegal": 0, "sec": 137.94}
+{"cluster": 4, "size": 0.1, "variant": "cold M2 + M3", "miss": 0.383181, "illegal": 0, "sec": 50.63}
+{"cluster": 4, "size": 0.1, "variant": "cold M2 adaptive + M3", "miss": 0.383751, "illegal": 0, "sec": 50.0}
+{"cluster": 4, "size": 0.1, "variant": "cold M2 k=4 + M3", "miss": 0.387115, "illegal": 0, "sec": 113.51}
+{"cluster": 4, "size": 0.25, "variant": "M3 only", "miss": 0.285806, "illegal": 0, "sec": 46.25}
+{"cluster": 4, "size": 0.25, "variant": "M1+M3", "miss": 0.285038, "illegal": 0, "sec": 63.62}
+{"cluster": 4, "size": 0.25, "variant": "M2+M3", "miss": 0.345248, "illegal": 0, "sec": 76.56}
+{"cluster": 4, "size": 0.25, "variant": "M1+M2+M3", "miss": 0.345507, "illegal": 0, "sec": 75.28}
+{"cluster": 4, "size": 0.25, "variant": "cold M2 + M3", "miss": 0.304323, "illegal": 0, "sec": 105.83}
+{"cluster": 4, "size": 0.25, "variant": "cold M2 adaptive + M3", "miss": 0.30572, "illegal": 0, "sec": 105.68}
+{"cluster": 4, "size": 0.25, "variant": "cold M2 k=4 + M3", "miss": 0.305726, "illegal": 0, "sec": 283.38}
+{"cluster": 26, "size": 0.1, "variant": "M3 only", "miss": 0.658346, "illegal": 0, "sec": 20.47}
+{"cluster": 26, "size": 0.1, "variant": "M1+M3", "miss": 0.656804, "illegal": 0, "sec": 40.31}
+{"cluster": 26, "size": 0.1, "variant": "M2+M3", "miss": 0.65596, "illegal": 0, "sec": 36.17}
+{"cluster": 26, "size": 0.1, "variant": "M1+M2+M3", "miss": 0.656144, "illegal": 0, "sec": 30.49}
+{"cluster": 26, "size": 0.1, "variant": "cold M2 + M3", "miss": 0.654823, "illegal": 0, "sec": 29.0}
+{"cluster": 26, "size": 0.1, "variant": "cold M2 adaptive + M3", "miss": 0.655612, "illegal": 0, "sec": 36.02}
+{"cluster": 26, "size": 0.1, "variant": "cold M2 k=4 + M3", "miss": 0.655441, "illegal": 0, "sec": 54.65}
+{"cluster": 26, "size": 0.25, "variant": "M3 only", "miss": 0.615012, "illegal": 0, "sec": 45.09}
+{"cluster": 26, "size": 0.25, "variant": "M1+M3", "miss": 0.609535, "illegal": 0, "sec": 43.09}
+{"cluster": 26, "size": 0.25, "variant": "M2+M3", "miss": 0.619764, "illegal": 0, "sec": 42.05}
+{"cluster": 26, "size": 0.25, "variant": "M1+M2+M3", "miss": 0.619518, "illegal": 0, "sec": 50.02}
+{"cluster": 26, "size": 0.25, "variant": "cold M2 + M3", "miss": 0.608811, "illegal": 0, "sec": 48.77}
+{"cluster": 26, "size": 0.25, "variant": "cold M2 adaptive + M3", "miss": 0.610243, "illegal": 0, "sec": 46.37}
+{"cluster": 26, "size": 0.25, "variant": "cold M2 k=4 + M3", "miss": 0.607836, "illegal": 0, "sec": 54.45}
+{"cluster": 50, "size": 0.25, "variant": "M3 only", "miss": 0.900091, "illegal": 0, "sec": 17.72}
+{"cluster": 50, "size": 0.25, "variant": "M1+M3", "miss": 0.866629, "illegal": 0, "sec": 21.28}
+{"cluster": 50, "size": 0.25, "variant": "M2+M3", "miss": 0.765153, "illegal": 0, "sec": 21.68}
+{"cluster": 50, "size": 0.25, "variant": "M1+M2+M3", "miss": 0.765153, "illegal": 0, "sec": 18.86}
+{"cluster": 50, "size": 0.25, "variant": "cold M2 + M3", "miss": 0.887073, "illegal": 0, "sec": 7.3}
+{"cluster": 50, "size": 0.25, "variant": "cold M2 adaptive + M3", "miss": 0.886149, "illegal": 0, "sec": 8.02}
+{"cluster": 50, "size": 0.25, "variant": "cold M2 k=4 + M3", "miss": 0.885103, "illegal": 0, "sec": 10.76}

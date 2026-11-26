@@ -1,0 +1,2516 @@
+diff --git a/libCacheSim/libCacheSim/bin/CMakeLists.txt b/libCacheSim/libCacheSim/bin/CMakeLists.txt
+index 91d7d21..85bb3d7 100644
+--- a/libCacheSim/libCacheSim/bin/CMakeLists.txt
++++ b/libCacheSim/libCacheSim/bin/CMakeLists.txt
+@@ -2,6 +2,7 @@
+ 
+ 
+ add_subdirectory(cachesim)
++add_subdirectory(bench)
+ # add_subdirectory(traceWriter)
+ add_subdirectory(distUtil)
+ add_subdirectory(traceUtils)
+diff --git a/libCacheSim/libCacheSim/bin/bench/CMakeLists.txt b/libCacheSim/libCacheSim/bin/bench/CMakeLists.txt
+new file mode 100644
+index 0000000..a3d1648
+--- /dev/null
++++ b/libCacheSim/libCacheSim/bin/bench/CMakeLists.txt
+@@ -0,0 +1,2 @@
++add_executable(bench main.c)
++target_link_libraries(bench ${ALL_MODULES} ${LIBS} ${CMAKE_THREAD_LIBS_INIT} utils)
+diff --git a/libCacheSim/libCacheSim/bin/bench/main.c b/libCacheSim/libCacheSim/bin/bench/main.c
+new file mode 100644
+index 0000000..b06625f
+--- /dev/null
++++ b/libCacheSim/libCacheSim/bin/bench/main.c
+@@ -0,0 +1,159 @@
++// bench: course-project benchmark driver. Replays a binary trace (format "<IQII": time u32,
++// obj_id u64, size u32, ttl u32; tenant = top byte of obj_id) through any libCacheSim eviction
++// algorithm and prints overall and per-tenant miss ratios as JSON.
++//   bench TRACE ALGO CACHE_BYTES [EVICTION_PARAMS|-] [ADMISSION|-] [WARMUP_FRAC] [NAME] [MAX_TIME]
++// Contribution 4: BENCH_ATTACK="pattern,ratio,loop,hot" adds a synthetic co-tenant (tenant
++// BENCH_ATTACK_TENANT, default 1) to the replay: after each trace request, `ratio` co-tenant
++// requests on average (same timestamp, never-expiring objects of the trace's mean size).
++// Sizes are in units of the co-tenant's equal share cap/2:
++//   scan              every request is a new key (one-hit wonders)
++//   loop              cycles over loop x share bytes of keys (loop > 1: it never fits in its share)
++//   smart             alternates loop requests with requests to a hot set of hot x share bytes
++//                     (manufactures hits, to defeat a defense that only checks hit counts)
++//   chase             adaptive loop that keeps its working set just beyond the space it holds,
++//                     using only its own hit/miss feedback: every 20,000 of its requests, it grows
++//                     the loop by 10% if more than 2% of them hit, and shrinks it by 3% otherwise.
++//                     It hits its own ghost constantly and gains almost nothing (a cliff tenant)
++//   chase+hot         chase, plus every other request to a hot set of hot x share bytes
++#include <inttypes.h>
++#include "../cachesim/cache_init.h"
++#include "../../include/libCacheSim/admissionAlgo.h"
++
++// uniform lazy expiry enforced by the driver for every algorithm (some libCacheSim algorithms,
++// e.g. LHD, do not check TTLs themselves): id -> absolute expiry time of the cached copy
++typedef struct { uint64_t *k; uint32_t *v; uint64_t cap, n; } expmap_t;
++static uint64_t em_mix(uint64_t x) { x ^= x >> 33; x *= 0xff51afd7ed558ccdULL; x ^= x >> 33; return x; }
++static void em_init(expmap_t *m, uint64_t cap) { m->cap = cap; m->n = 0; m->k = calloc(cap, 8); m->v = calloc(cap, 4); }
++static void em_put(expmap_t *m, uint64_t key, uint32_t v);
++static void em_grow(expmap_t *m) { expmap_t o = *m; em_init(m, o.cap * 2); for (uint64_t i = 0; i < o.cap; i++) if (o.k[i]) em_put(m, o.k[i], o.v[i]); free(o.k); free(o.v); }
++static void em_put(expmap_t *m, uint64_t key, uint32_t v) {
++  key = key ? key : 1; if ((m->n + 1) * 10 > m->cap * 7) em_grow(m);
++  uint64_t i = em_mix(key) & (m->cap - 1); while (m->k[i] && m->k[i] != key) i = (i + 1) & (m->cap - 1);
++  if (!m->k[i]) m->n++; m->k[i] = key; m->v[i] = v;
++}
++static bool em_get(expmap_t *m, uint64_t key, uint32_t *v) {
++  key = key ? key : 1; uint64_t i = em_mix(key) & (m->cap - 1);
++  while (m->k[i]) { if (m->k[i] == key) { *v = m->v[i]; return true; } i = (i + 1) & (m->cap - 1); } return false;
++}
++
++#pragma pack(push, 1)
++typedef struct { uint32_t time; uint64_t id; uint32_t size; uint32_t ttl; } rec_t;
++#pragma pack(pop)
++
++int main(int argc, char **argv) {
++  if (argc < 4) { fprintf(stderr, "usage: %s trace algo cache_bytes [params|-] [admission|-] [warmup] [name] [max_time]\n", argv[0]); return 1; }
++  const char *trace = argv[1], *algo = argv[2];
++  uint64_t cap = strtoull(argv[3], NULL, 10);
++  const char *params = (argc > 4 && strcmp(argv[4], "-")) ? argv[4] : NULL;
++  const char *adm = (argc > 5 && strcmp(argv[5], "-")) ? argv[5] : NULL;
++  double warm = argc > 6 ? atof(argv[6]) : 0.2;
++  const char *name = argc > 7 ? argv[7] : algo;
++  uint32_t max_time = argc > 8 ? (uint32_t)strtoul(argv[8], NULL, 10) : 0;
++  FILE *f = fopen(trace, "rb"); if (!f) { perror(trace); return 1; }
++  if (!max_time) { rec_t last; fseek(f, -(long)sizeof(rec_t), SEEK_END); fread(&last, sizeof(last), 1, f); max_time = last.time; fseek(f, 0, SEEK_SET); }
++  uint32_t warm_ts = (uint32_t)(warm * max_time);
++  {  // mean object size over the first 4M requests: lets object-count-sized structures (TinyLFU's
++     // sketch, bug fix #6) be sized correctly for a byte-sized cache
++    static rec_t pb[1 << 14]; size_t pn; double sum = 0; uint64_t cnt = 0;
++    while (cnt < (4u << 20) && (pn = fread(pb, sizeof(rec_t), 1 << 14, f)) > 0)
++      for (size_t i = 0; i < pn; i++) { sum += pb[i].size ? pb[i].size : 1; cnt++; }
++    fseek(f, 0, SEEK_SET);
++    if (cnt && !getenv("LCS_AVG_OBJ_SIZE")) { char b[32]; snprintf(b, sizeof(b), "%.1f", sum / cnt); setenv("LCS_AVG_OBJ_SIZE", b, 1); }
++  }
++  cache_t *cache = create_cache(trace, algo, cap, params, false);
++  if (adm) cache->admissioner = create_admissioner(adm, NULL);
++  request_t *req = new_request();
++  // only for algorithms that do not check TTLs themselves (set BENCH_ENFORCE_TTL=1, used for LHD);
++  // every other algorithm keeps its own, validated lazy-expiry path untouched
++  const char *ev = getenv("BENCH_ENFORCE_TTL"); bool enforce = ev && atoi(ev);
++  // refresh mode, for algorithms whose remove() path is broken or very slow under TTL removals
++  // (e.g. ARC's ghost lists): the algorithm sees TTL 0 and never removes anything; the driver
++  // tracks expiry and counts a request for an expired copy as a miss, the copy being refreshed in
++  // place (approximation: it keeps its position instead of being reinserted as a new object)
++  const char *rv = getenv("BENCH_TTL_REFRESH"); bool refresh = rv && atoi(rv);
++  expmap_t em; em_init(&em, (enforce || refresh) ? (1 << 22) : 16);
++  uint64_t refreshed = 0;
++  // audit (always on): independent expiry tracking; a hit on a copy that should have expired is
++  // counted as illegal (a correct TTL implementation must report 0)
++  expmap_t au; em_init(&au, 1 << 22); uint64_t illegal_hits = 0;
++  uint64_t driver_expired = 0;
++  // contribution 4: synthetic co-tenant
++  const char *atk = getenv("BENCH_ATTACK"); int apat = 0; double aratio = 0, aloop = 0, ahot = 0, aacc = 0;
++  uint64_t aN = 1, aH = 1, actr = 0, actr2 = 0; uint32_t asz = 1; int aten = getenv("BENCH_ATTACK_TENANT") ? atoi(getenv("BENCH_ATTACK_TENANT")) : 1;
++  if (atk) {
++    char pat[16] = ""; sscanf(atk, "%15[^,],%lf,%lf,%lf", pat, &aratio, &aloop, &ahot);
++    apat = !strcmp(pat, "scan") ? 1 : !strcmp(pat, "loop") ? 2 : !strcmp(pat, "smart") ? 3 : !strcmp(pat, "chase") ? 4 : !strcmp(pat, "chase+hot") ? 5 : 0;
++    double mean = getenv("LCS_AVG_OBJ_SIZE") ? atof(getenv("LCS_AVG_OBJ_SIZE")) : 100;
++    asz = (uint32_t)(mean > 1 ? mean : 1);
++    double share = (double)cap / 2;
++    aN = (uint64_t)(aloop * share / asz); if (aN < 1) aN = 1;
++    aH = (uint64_t)(ahot * share / asz); if (aH < 1) aH = 1;
++  }
++  uint64_t areads = 0, amiss = 0, aw_n = 0, aw_hit = 0; double aNf = (double)aN; int alast_loop = 0;
++  static rec_t buf[1 << 14]; size_t n;
++  uint64_t reads[256] = {0}, miss[256] = {0}, R = 0, M = 0; int maxt = 0;
++  struct timespec t0, t1; clock_gettime(CLOCK_MONOTONIC, &t0);
++  while ((n = fread(buf, sizeof(rec_t), 1 << 14, f)) > 0) {
++    for (size_t i = 0; i < n; i++) {
++      if (buf[i].time > max_time) goto done;
++      int a_n = 0;
++      if (apat) { aacc += aratio; a_n = (int)aacc; aacc -= a_n; }
++      for (int ai = -1; ai < a_n; ai++) {
++      rec_t cur_rec;
++      if (ai < 0) cur_rec = buf[i];
++      else {
++        uint64_t key;
++        if (apat == 1) key = ++actr;
++        else if (apat >= 4) {
++          if (apat == 5 && (actr2++ & 1)) { key = (1ULL << 40) + (actr2 / 2 % aH); alast_loop = 0; }
++          else { key = (actr++ % (uint64_t)(aNf > 1 ? aNf : 1)) + 1; alast_loop = 1; }
++        }
++        else if (apat == 2 || (apat == 3 && (actr2++ & 1))) key = (actr++ % aN) + 1;
++        else key = (1ULL << 40) + (actr2 / 2 % aH);
++        cur_rec.time = buf[i].time; cur_rec.id = ((uint64_t)aten << 56) | (key & ((1ULL << 56) - 1)); cur_rec.size = asz; cur_rec.ttl = 0;
++      }
++      rec_t *rp = &cur_rec;
++      req->clock_time = rp->time; req->obj_id = rp->id; req->obj_size = rp->size ? rp->size : 1;
++      req->ttl = (int32_t)rp->ttl; req->valid = true; req->next_access_vtime = -2;
++      uint32_t e;
++      if (enforce && em_get(&em, rp->id, &e) && e != 0 && e <= rp->time) {  // expired copy: remove first
++        if (cache->remove(cache, rp->id)) driver_expired++;
++        em_put(&em, rp->id, 0);
++      }
++      bool expired_copy = false;
++      if (refresh) {
++        req->ttl = 0;
++        if (em_get(&em, rp->id, &e) && e != 0 && e <= rp->time) expired_copy = true;
++      }
++      bool hit = cache->get(cache, req);
++      { uint32_t ae; bool aexp = em_get(&au, rp->id, &ae) && ae != 0 && ae <= rp->time;
++        if (hit && aexp && !refresh) illegal_hits++;
++        if (!hit || aexp) em_put(&au, rp->id, rp->ttl ? rp->time + rp->ttl : 0); }
++      if (refresh) {
++        if (expired_copy && hit) { hit = false; refreshed++; }
++        if (!hit) em_put(&em, rp->id, rp->ttl ? rp->time + rp->ttl : 0);
++      }
++      if (enforce && !hit) em_put(&em, rp->id, rp->ttl ? rp->time + rp->ttl : 0);  // (re)inserted copy
++      if (rp->time >= warm_ts) {
++        int t = (int)(rp->id >> 56); if (t > maxt) maxt = t;
++        reads[t]++; R++; if (!hit) { miss[t]++; M++; }
++      if (ai >= 0 && rp->time >= warm_ts) { areads++; if (!hit) amiss++; }
++      if (ai >= 0 && apat >= 4 && alast_loop) {  // chase: adapt the loop size from own feedback
++        aw_n++; if (hit) aw_hit++;
++        if (aw_n == 20000) { aNf *= (aw_hit > 400) ? 1.10 : 0.97; if (aNf < 16) aNf = 16; aw_n = aw_hit = 0; }
++      }
++      }
++      }
++    }
++  }
++done:
++  clock_gettime(CLOCK_MONOTONIC, &t1);
++  double secs = (t1.tv_sec - t0.tv_sec) + (t1.tv_nsec - t0.tv_nsec) / 1e9;
++  printf("{\"name\":\"%s\",\"algo\":\"%s\",\"cache_name\":\"%s\",\"params\":\"%s\",\"admission\":\"%s\",\"trace\":\"%s\",\"cap_bytes\":%" PRIu64
++         ",\"reads\":%" PRIu64 ",\"miss_ratio\":%.6f,\"seconds\":%.2f,\"driver_expired\":%" PRIu64 ",\"refreshed\":%" PRIu64 ",\"illegal_hits\":%" PRIu64 ",\"per_tenant\":[",
++         name, algo, cache->cache_name, params ? params : "", adm ? adm : "", trace, cap, R, R ? (double)M / R : 0.0, secs, driver_expired, refreshed, illegal_hits);
++  for (int t = 0; t <= maxt; t++) printf("%s{\"tenant\":%d,\"reads\":%" PRIu64 ",\"miss_ratio\":%.6f}", t ? "," : "", t, reads[t], reads[t] ? (double)miss[t] / reads[t] : 0.0);
++  printf("]}\n");
++  if (getenv("VT_DEBUG")) { fflush(stdout); cache->cache_free(cache); }
++  return 0;
++}
+diff --git a/libCacheSim/libCacheSim/bin/cachesim/cache_init.h b/libCacheSim/libCacheSim/bin/cachesim/cache_init.h
+index 6c37211..6d1b5a7 100644
+--- a/libCacheSim/libCacheSim/bin/cachesim/cache_init.h
++++ b/libCacheSim/libCacheSim/bin/cachesim/cache_init.h
+@@ -136,6 +136,26 @@ static inline cache_t *create_cache(const char *trace_path,
+     cache = S3FIFOd_init(cc_params, eviction_params);
+   } else if (strcasecmp(eviction_algo, "qdlp") == 0) {
+     cache = QDLP_init(cc_params, eviction_params);
++  } else if (strcasecmp(eviction_algo, "sieve-k") == 0) {
++    cache = SieveK_init(cc_params, eviction_params);
++  } else if (strcasecmp(eviction_algo, "ghost-sieve") == 0) {
++    cache = GhostSieve_init(cc_params, eviction_params);
++  } else if (strcasecmp(eviction_algo, "len-sieve") == 0) {
++    cache = LenSieve_init(cc_params, eviction_params);
++  } else if (strcasecmp(eviction_algo, "rand-sieve") == 0) {
++    cache = RandSieve_init(cc_params, eviction_params);
++  } else if (strcasecmp(eviction_algo, "sr-sieve") == 0) {
++    cache = SRSieve_init(cc_params, eviction_params);
++  } else if (strcasecmp(eviction_algo, "sieve-mt") == 0) {
++    cache = SieveMT_init(cc_params, eviction_params);
++  } else if (strcasecmp(eviction_algo, "sieve-guard") == 0) {
++    cache = SieveGuard_init(cc_params, eviction_params);
++  } else if (strcasecmp(eviction_algo, "arc-sieve") == 0) {
++    cache = ARC_SIEVE_init(cc_params, eviction_params);
++  } else if (strcasecmp(eviction_algo, "twoq-sieve") == 0) {
++    cache = TwoQ_SIEVE_init(cc_params, eviction_params);
++  } else if (strcasecmp(eviction_algo, "sieveTTL") == 0) {
++    cache = SieveTTL_init(cc_params, eviction_params);
+   } else if (strcasecmp(eviction_algo, "sieve") == 0) {
+     cache = Sieve_init(cc_params, eviction_params);
+ #ifdef ENABLE_GLCACHE
+diff --git a/libCacheSim/libCacheSim/bin/cli_reader_utils.c b/libCacheSim/libCacheSim/bin/cli_reader_utils.c
+index a38cde0..a41ef97 100644
+--- a/libCacheSim/libCacheSim/bin/cli_reader_utils.c
++++ b/libCacheSim/libCacheSim/bin/cli_reader_utils.c
+@@ -136,6 +136,11 @@ void parse_reader_params(const char *reader_params_str,
+       params->next_access_vtime_field = (int)strtol(value, &end, 0);
+       if (strlen(end) > 2)
+         ERROR("param parsing error, find string \"%s\" after number\n", end);
++    } else if (strcasecmp(key, "ttl-col") == 0 ||
++               strcasecmp(key, "ttl-field") == 0) {
++      params->ttl_field = (int)strtol(value, &end, 0);
++      if (strlen(end) > 2)
++        ERROR("param parsing error, find string \"%s\" after number\n", end);
+     } else if (strcasecmp(key, "obj-id-is-num") == 0) {
+       params->obj_id_is_num = is_true(value);
+     } else if (strcasecmp(key, "header") == 0 ||
+diff --git a/libCacheSim/libCacheSim/cache/cache.c b/libCacheSim/libCacheSim/cache/cache.c
+index 04a5023..44b2d24 100644
+--- a/libCacheSim/libCacheSim/cache/cache.c
++++ b/libCacheSim/libCacheSim/cache/cache.c
+@@ -185,12 +185,12 @@ cache_obj_t *cache_find_base(cache_t *cache, const request_t *req,
+ 
+   if (cache_obj != NULL) {
+ #ifdef SUPPORT_TTL
+-    if (cache_obj->exp_time != 0 && cache_obj->exp_time < req->clock_time) {
++    if (cache_obj->exp_time != 0 && cache_obj->exp_time <= req->clock_time) {
+       if (update_cache) {
+         cache->remove(cache, cache_obj->obj_id);
+       }
+ 
+-      cache_obj = NULL;
++      return NULL;  // fix: the original fell through and dereferenced the NULL pointer
+     }
+ #endif
+ 
+@@ -270,7 +270,9 @@ cache_obj_t *cache_insert_base(cache_t *cache, const request_t *req) {
+   cache->n_obj += 1;
+ 
+ #ifdef SUPPORT_TTL
+-  if (cache->default_ttl != 0 && req->ttl == 0) {
++  if (req->ttl > 0) {  // fix: the original ignored the request's own TTL
++    cache_obj->exp_time = (int32_t)req->ttl + req->clock_time;
++  } else if (cache->default_ttl != 0 && req->ttl == 0) {
+     cache_obj->exp_time = (int32_t)cache->default_ttl + req->clock_time;
+   }
+ #endif
+diff --git a/libCacheSim/libCacheSim/cache/eviction/CMakeLists.txt b/libCacheSim/libCacheSim/cache/eviction/CMakeLists.txt
+index 0a9a695..4bacd34 100644
+--- a/libCacheSim/libCacheSim/cache/eviction/CMakeLists.txt
++++ b/libCacheSim/libCacheSim/cache/eviction/CMakeLists.txt
+@@ -26,6 +26,12 @@ set(sourceC
+         Size.c
+         LRUProb.c
+         QDLP.c
++        SieveTTL.c
++        SieveVariants.c
++        SieveGuard.c
++        SieveMT.c
++        fifo/ARC_SIEVE.c
++        fifo/TwoQ_SIEVE.c
+         nop.c
+ 
+         FIFO_Merge.c
+diff --git a/libCacheSim/libCacheSim/cache/eviction/CR_LFU.c b/libCacheSim/libCacheSim/cache/eviction/CR_LFU.c
+index d3759a1..ad09eb8 100644
+--- a/libCacheSim/libCacheSim/cache/eviction/CR_LFU.c
++++ b/libCacheSim/libCacheSim/cache/eviction/CR_LFU.c
+@@ -401,8 +401,9 @@ static bool CR_LFU_remove(cache_t *cache, const obj_id_t obj_id) {
+         p->H_list->find(p->H_list, params->req_local, false);
+     // Since we call SR_LRU evict before CR_LFU remove, the obj has to be either
+     // in H
+-    DEBUG_ASSERT(obj_other_cache != NULL);
+-    obj_other_cache->CR_LFU.freq = obj->lfu.freq;
++    // fix (course project): a TTL/user removal is not preceded by an SR_LRU eviction, so the
++    // object may not be in H; the original dereferenced NULL here
++    if (obj_other_cache != NULL) obj_other_cache->CR_LFU.freq = obj->lfu.freq;
+   }
+ 
+   freq_node_t *freq_node =
+diff --git a/libCacheSim/libCacheSim/cache/eviction/SieveGuard.c b/libCacheSim/libCacheSim/cache/eviction/SieveGuard.c
+new file mode 100644
+index 0000000..d0d6dfe
+--- /dev/null
++++ b/libCacheSim/libCacheSim/cache/eviction/SieveGuard.c
+@@ -0,0 +1,109 @@
++//
++//  SieveGuard: SIEVE with a per-tenant guard (course project contribution 2).
++//
++//  Identical to Sieve.c except that each tenant t has a guaranteed reservation of
++//  g * cache_size / K bytes. While a tenant uses no more than its reservation, the hand passes
++//  over its objects without touching their visited bits, so a noisy neighbour cannot evict them.
++//  The tenant of an object is the top byte of its id (set by the multi-tenant benchmark traces).
++//  No per-object metadata is added; the state is one byte counter per tenant.
++//
++//  params: "g=0.5,K=2"
++//
++#include "../../dataStructure/hashtable/hashtable.h"
++#include "../../include/libCacheSim/cache.h"
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++#define SG_MAX_TENANTS 256
++typedef struct {
++  cache_obj_t *q_head, *q_tail, *pointer;
++  double g; int K;
++  int64_t used[SG_MAX_TENANTS], guard;
++} SieveGuard_params_t;
++
++static inline int sg_tenant(const cache_obj_t *o) { return (int)((uint64_t)o->obj_id >> 56); }
++
++static void SieveGuard_free(cache_t *cache) { free(cache->eviction_params); cache_struct_free(cache); }
++
++static cache_obj_t *SieveGuard_find(cache_t *cache, const request_t *req, const bool update_cache) {
++  cache_obj_t *obj = cache_find_base(cache, req, update_cache);
++  if (obj != NULL && update_cache) obj->sieve.freq = 1;
++  return obj;
++}
++
++static cache_obj_t *SieveGuard_insert(cache_t *cache, const request_t *req) {
++  SieveGuard_params_t *p = cache->eviction_params;
++  cache_obj_t *obj = cache_insert_base(cache, req);
++  prepend_obj_to_head(&p->q_head, &p->q_tail, obj);
++  obj->sieve.freq = 0;
++  p->used[sg_tenant(obj)] += obj->obj_size;
++  return obj;
++}
++
++static void sg_unlink(cache_t *cache, cache_obj_t *obj) {
++  SieveGuard_params_t *p = cache->eviction_params;
++  if (obj == p->pointer) p->pointer = obj->queue.prev;
++  p->used[sg_tenant(obj)] -= obj->obj_size;
++  remove_obj_from_list(&p->q_head, &p->q_tail, obj);
++}
++
++static void SieveGuard_evict(cache_t *cache, const request_t *req) {
++  SieveGuard_params_t *p = cache->eviction_params;
++  cache_obj_t *obj = p->pointer == NULL ? p->q_tail : p->pointer;
++  uint64_t guard_steps = 0, limit = 2 * cache->n_obj + 2;
++  for (;;) {
++    if (p->used[sg_tenant(obj)] <= p->guard && guard_steps++ < limit) {  // guarded tenant: pass over
++      obj = obj->queue.prev == NULL ? p->q_tail : obj->queue.prev;
++      continue;
++    }
++    if (obj->sieve.freq == 0) break;
++    obj->sieve.freq = 0;
++    obj = obj->queue.prev == NULL ? p->q_tail : obj->queue.prev;
++  }
++  p->pointer = obj->queue.prev;
++  sg_unlink(cache, obj);
++  if (p->pointer == obj) p->pointer = NULL;
++  cache_evict_base(cache, obj, true);
++}
++
++static bool SieveGuard_get(cache_t *cache, const request_t *req) { return cache_get_base(cache, req); }
++
++static bool SieveGuard_remove(cache_t *cache, const obj_id_t obj_id) {
++  cache_obj_t *obj = hashtable_find_obj_id(cache->hashtable, obj_id);
++  if (obj == NULL) return false;
++  sg_unlink(cache, obj);
++  cache_remove_obj_base(cache, obj, true);
++  return true;
++}
++
++static cache_obj_t *SieveGuard_to_evict(cache_t *cache, const request_t *req) {
++  SieveGuard_params_t *p = cache->eviction_params;
++  return p->pointer == NULL ? p->q_tail : p->pointer;
++}
++
++cache_t *SieveGuard_init(const common_cache_params_t ccache_params, const char *params_str) {
++  cache_t *cache = cache_struct_init("SieveGuard", ccache_params, params_str);
++  cache->cache_init = SieveGuard_init; cache->cache_free = SieveGuard_free; cache->get = SieveGuard_get;
++  cache->find = SieveGuard_find; cache->insert = SieveGuard_insert; cache->evict = SieveGuard_evict;
++  cache->remove = SieveGuard_remove; cache->to_evict = SieveGuard_to_evict; cache->obj_md_size = 0;
++  SieveGuard_params_t *p = calloc(1, sizeof(SieveGuard_params_t));
++  cache->eviction_params = p; p->g = 0.5; p->K = 2;
++  if (params_str) {
++    char *dup = strdup(params_str), *rest = dup, *tok;
++    while ((tok = strsep(&rest, ",")) != NULL) {
++      while (*tok == ' ') tok++;
++      char *eq = strchr(tok, '='); if (!eq) continue; *eq = 0;
++      if (!strcasecmp(tok, "g")) p->g = atof(eq + 1);
++      else if (!strcasecmp(tok, "K")) p->K = atoi(eq + 1);
++    }
++    free(dup);
++  }
++  p->guard = (int64_t)(p->g * (double)ccache_params.cache_size / (p->K > 0 ? p->K : 1));
++  return cache;
++}
++
++#ifdef __cplusplus
++}
++#endif
+diff --git a/libCacheSim/libCacheSim/cache/eviction/SieveMT.c b/libCacheSim/libCacheSim/cache/eviction/SieveMT.c
+new file mode 100644
+index 0000000..67dcbd5
+--- /dev/null
++++ b/libCacheSim/libCacheSim/cache/eviction/SieveMT.c
+@@ -0,0 +1,348 @@
++//
++//  SieveMT: multi-tenant SIEVE with per-tenant hands (course project contribution 2), extended
++//  with TTL-aware tenant management (contribution 3, which builds on contributions 1 and 2).
++//
++//  Contribution 2. In one shared SIEVE queue, every tenant's objects are judged by the same hand,
++//  whose sweep speed is set by the aggregate eviction volume. A tenant with many/large insertions
++//  makes the hand sweep so fast that a slower tenant's objects lose their visited bits before they
++//  are re-read. Design: each tenant t has its own SIEVE queue and hand (a sub-cache), so its reuse
++//  is judged on its own clock; capacity is shared. On overflow a victim tenant is chosen and its
++//  own hand evicts one object:
++//    mode=fair     max-min fair: the tenant with the largest used / (cap/K)
++//    mode=utility  lowest marginal utility (decayed hits on a per-tenant ghost of recently evicted
++//                  keys, per ghost byte) among tenants above a floor of f * cap/K; if no tenant is
++//                  above its floor, fall back to fair
++//    mode=static   strict partitioning: tenant t never exceeds cap/K (reference = private partitions)
++//  Tenant of an object = top byte of its id. State: K queue heads/tails/hands (+ K small ghosts
++//  in utility mode); no per-object metadata beyond SIEVE's visited bit.
++//
++//  Contribution 3 (ttl=1): tenants whose objects carry TTLs. Each sub-cache is a SIEVE-TTL
++//  (contribution 1: M1 hand, M3 refresh in place, M4 expiry ghost), but its reaper (M2) is driven
++//  by the wrapper, because in a shared cache *whose* expired bytes get reclaimed is a cross-tenant
++//  decision:
++//    T1 compose      sub-caches are SIEVE-TTL (reap budget `reap` per request; `refresh`, `eghost`
++//                    forwarded as SIEVE-TTL's refresh / ghost)
++//    T2 directed     reap=dir: the reaper budget goes to the tenant with the most *estimated*
++//       reaper       expired bytes (occupied x the expired-byte share its reaper has recently seen,
++//                    an EWMA; every 8th step round-robin so every estimate stays fresh), instead of
++//                    to the requesting tenant. A quiet tenant's garbage is otherwise never reclaimed.
++//    T3 scavenge     scavenge=n: on overflow, before any live object is evicted, up to n reaper steps
++//                    on the tenant with the most estimated expired bytes; a live object is evicted
++//                    only if that frees nothing (expired bytes are reclaimed before live ones)
++//    T4 fresh-ghost  vghost=1 (utility mode): a hit on a tenant's eviction ghost counts as evidence
++//                    that more space would help only if the evicted copy would still be unexpired
++//                    now. Otherwise the request would have been a miss anyway, and a short-TTL tenant
++//                    would look more valuable than it is. Costs 4 B (the expiry time) per ghost entry.
++//    T5 live shares  live=1: tenant shares (fair and floor) are charged on estimated live bytes
++//                    (occupied minus estimated expired bytes)
++//  Contribution 4 (credit=flips|hits, utility mode): robustness to a co-tenant whose ghost hits do
++//  not translate into hits (a loop just larger than any share it can get, benign or hostile). Ghost
++//  hits estimate the gain from a little more space; a tenant whose curve has a cliff beyond its
++//  reach keeps hitting its ghost and is granted space it never uses, squeezing the others to their
++//  floor. A tenant's ghost-hit credit is capped by evidence that it uses the space it already has:
++//    credit=hits   min(ghost hits, hits)                    (decayed like the ghost hits)
++//    credit=flips  min(ghost hits, visited-bit flips): hits on an object whose visited bit was 0,
++//                  i.e. objects this hit saves from the next pass of the tenant's hand. A tenant
++//                  can earn at most one flip per object per sweep, so hammering a small hot set
++//                  (which defeats credit=hits) earns little. SIEVE-native: no new per-object state.
++//  params: "K=2,mode=fair|utility|static,floor=0.5,ghost=0.25,ttl=1,reap=1|dir,refresh=1,
++//           eghost=0.25,scavenge=8,vghost=1,live=1,credit=flips|hits"
++//
++#include "../../dataStructure/hashtable/hashtable.h"
++#include "../../include/libCacheSim/cache.h"
++#include "../../include/libCacheSim/evictionAlgo.h"
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++int64_t SieveTTL_reap_n(cache_t *cache, const request_t *req, int n, int64_t *seen_b, int64_t *exp_b);
++
++#define MT_MAX 64
++typedef struct { uint64_t *k; uint32_t *v; uint64_t cap, n; } mtset_t;  // open-addressing id -> u32 map
++static uint64_t mt_mix(uint64_t x) { x ^= x >> 33; x *= 0xff51afd7ed558ccdULL; x ^= x >> 33; return x; }
++static void mts_init(mtset_t *s, uint64_t cap) { s->cap = cap; s->n = 0; s->k = calloc(cap, 8); s->v = calloc(cap, 4); }
++static void mts_put(mtset_t *s, uint64_t key, uint32_t v);
++static void mts_grow(mtset_t *s) { mtset_t o = *s; mts_init(s, o.cap * 2); for (uint64_t i = 0; i < o.cap; i++) if (o.k[i]) mts_put(s, o.k[i], o.v[i]); free(o.k); free(o.v); }
++static void mts_put(mtset_t *s, uint64_t key, uint32_t v) {
++  key = key ? key : 1; if ((s->n + 1) * 10 > s->cap * 7) mts_grow(s);
++  uint64_t i = mt_mix(key) & (s->cap - 1); while (s->k[i] && s->k[i] != key) i = (i + 1) & (s->cap - 1);
++  if (!s->k[i]) { s->k[i] = key; s->n++; }
++  s->v[i] = v;
++}
++static bool mts_get(mtset_t *s, uint64_t key, uint32_t *v) {
++  key = key ? key : 1; uint64_t i = mt_mix(key) & (s->cap - 1);
++  while (s->k[i]) { if (s->k[i] == key) { if (v) *v = s->v[i]; return true; } i = (i + 1) & (s->cap - 1); } return false;
++}
++static void mts_del(mtset_t *s, uint64_t key) {
++  key = key ? key : 1; uint64_t m = s->cap - 1, i = mt_mix(key) & m;
++  while (s->k[i] && s->k[i] != key) i = (i + 1) & m;
++  if (!s->k[i]) return;
++  uint64_t j = i;
++  for (;;) { j = (j + 1) & m; if (!s->k[j]) break; uint64_t h = mt_mix(s->k[j]) & m;
++    bool mv = (i <= j) ? (h <= i || h > j) : (h <= i && h > j); if (mv) { s->k[i] = s->k[j]; s->v[i] = s->v[j]; i = j; } }
++  s->k[i] = 0; s->n--;
++}
++typedef struct { uint64_t *id; uint32_t *sz; uint64_t head, tail, slots; int64_t bytes; mtset_t set; } mtghost_t;
++
++typedef struct {
++  cache_t *sub[MT_MAX];
++  int K; bool utility, is_static; double floor_frac, ghost_frac;
++  mtghost_t ghost[MT_MAX]; double ghits[MT_MAX]; int64_t ghost_cap; uint64_t nreq;
++  // contribution 3
++  bool ttl, directed, vghost, live; int reap, scavenge; int refresh; double eghost;
++  double ew_seen[MT_MAX], ew_exp[MT_MAX];  // per-tenant EWMA of bytes examined / expired bytes examined
++  uint64_t rr;
++  uint64_t dbg_scav_freed_n, dbg_live_evict, dbg_ghost_hits, dbg_ghost_stale;
++  // contribution 4
++  int credit;  // 0 off, 1 hits, 2 flips
++  double hits[MT_MAX], flips[MT_MAX];
++} SieveMT_params_t;
++
++static void ghost_add(SieveMT_params_t *p, int t, uint64_t id, uint32_t sz, uint32_t exp) {
++  mtghost_t *g = &p->ghost[t];
++  if (g->tail - g->head == g->slots) {
++    uint64_t nc = g->slots * 2; uint64_t *ni = malloc(8 * nc); uint32_t *ns = malloc(4 * nc);
++    for (uint64_t i = g->head; i < g->tail; i++) { ni[i % nc] = g->id[i % g->slots]; ns[i % nc] = g->sz[i % g->slots]; }
++    free(g->id); free(g->sz); g->id = ni; g->sz = ns; g->slots = nc;
++  }
++  g->id[g->tail % g->slots] = id; g->sz[g->tail % g->slots] = sz; g->tail++; g->bytes += sz; mts_put(&g->set, id, exp);
++  while (g->bytes > p->ghost_cap && g->head < g->tail) {
++    g->bytes -= g->sz[g->head % g->slots]; mts_del(&g->set, g->id[g->head % g->slots]); g->head++;
++  }
++}
++
++static inline int mt_tenant(obj_id_t id, int K) { int t = (int)((uint64_t)id >> 56); return t < K ? t : K - 1; }
++
++static int64_t mt_used(SieveMT_params_t *p) { int64_t u = 0; for (int t = 0; t < p->K; t++) u += p->sub[t]->occupied_byte; return u; }
++
++// estimated expired bytes held by tenant t (T2/T3/T5): occupied x recent expired-byte share
++static inline double mt_garbage(SieveMT_params_t *p, int t) {
++  return p->ew_seen[t] > 0 ? (double)p->sub[t]->occupied_byte * (p->ew_exp[t] / p->ew_seen[t]) : 0.0;
++}
++static inline double mt_share(SieveMT_params_t *p, int t) {
++  double u = (double)p->sub[t]->occupied_byte;
++  return p->live ? u - mt_garbage(p, t) : u;
++}
++
++static int pick_victim(cache_t *cache, SieveMT_params_t *p) {
++  double ent = (double)cache->cache_size / p->K;
++  int v = -1;
++  if (p->utility) {
++    double best = 1e300;
++    for (int t = 0; t < p->K; t++) {
++      if (p->sub[t]->n_obj == 0 || mt_share(p, t) <= p->floor_frac * ent) continue;
++      double gh = p->ghits[t];
++      if (p->credit == 1 && p->hits[t] < gh) gh = p->hits[t];
++      if (p->credit == 2 && p->flips[t] < gh) gh = p->flips[t];
++      double mu = gh / (double)(p->ghost_cap > 0 ? p->ghost_cap : 1);
++      if (mu < best || (mu == best && v >= 0 && p->sub[t]->occupied_byte > p->sub[v]->occupied_byte)) { best = mu; v = t; }
++    }
++  }
++  if (v < 0) {
++    double worst = -1e300;
++    for (int t = 0; t < p->K; t++) if (p->sub[t]->n_obj > 0) {
++      double r = mt_share(p, t) / ent; if (r > worst) { worst = r; v = t; }
++    }
++  }
++  return v;
++}
++
++// run n reaper steps on tenant t, updating its garbage estimate; returns bytes freed
++static int64_t mt_reap(SieveMT_params_t *p, int t, const request_t *req, int n) {
++  if (n <= 0 || p->sub[t]->n_obj == 0) return 0;
++  int64_t sb = 0, eb = 0;
++  int64_t freed = SieveTTL_reap_n(p->sub[t], req, n, &sb, &eb);
++  const double a = 1.0 / 256;  // per step
++  for (int i = 0; i < n; i++) { p->ew_seen[t] *= (1 - a); p->ew_exp[t] *= (1 - a); }
++  p->ew_seen[t] += a * (double)sb; p->ew_exp[t] += a * (double)eb;
++  return freed;
++}
++
++static int mt_most_garbage(SieveMT_params_t *p) {
++  int g = -1; double best = 0;
++  for (int t = 0; t < p->K; t++) { double x = mt_garbage(p, t); if (p->sub[t]->n_obj > 0 && x > best) { best = x; g = t; } }
++  return g;
++}
++
++static bool SieveMT_get_ttl(cache_t *cache, SieveMT_params_t *p, int t, const request_t *req) {
++  cache_t *s = p->sub[t];
++  cache->n_req += 1;
++  if (p->utility && ++p->nreq % 100000 == 0) for (int u = 0; u < p->K; u++) { p->ghits[u] *= 0.5; p->hits[u] *= 0.5; p->flips[u] *= 0.5; }
++  // T1/T2: this request's reaper budget
++  if (p->reap > 0) {
++    int tr = t;
++    if (p->directed) {
++      if (++p->rr % 8 == 0) tr = (int)((p->rr / 8) % p->K);  // exploration keeps every estimate fresh
++      else { int g = mt_most_garbage(p); if (g >= 0) tr = g; }
++    }
++    mt_reap(p, tr, req, p->reap);
++  }
++  if ((int64_t)req->obj_size > (int64_t)cache->cache_size) return false;
++  if (p->is_static) {  // private partition of cap/K bytes, each a SIEVE-TTL
++    int64_t part = (int64_t)cache->cache_size / p->K;
++    if ((int64_t)req->obj_size > part) return false;
++    bool hit = s->get(s, req);
++    while (s->occupied_byte > part && s->n_obj > 0) s->evict(s, req);
++    cache->occupied_byte = mt_used(p);
++    return hit;
++  }
++  // C4: was the object resident with its visited bit clear? (a hit then flips it)
++  bool unvisited = false;
++  if (p->credit) { cache_obj_t *o = hashtable_find_obj_id(s->hashtable, req->obj_id); unvisited = o && o->sieve.freq == 0; }
++  // SIEVE-TTL's get: hit, M3 refresh (a miss), or lazy expiry + insert (M4 expiry ghost on insert)
++  bool hit = s->get(s, req);
++  if (hit && p->credit) { p->hits[t] += 1.0; if (unvisited) p->flips[t] += 1.0; }
++  if (!hit && p->utility) {
++    uint32_t e;
++    if (mts_get(&p->ghost[t].set, req->obj_id, &e)) {
++      if (!p->vghost || e == 0 || e > req->clock_time) { p->ghits[t] += 1.0; p->dbg_ghost_hits++; }
++      else p->dbg_ghost_stale++;
++    }
++  }
++  int scav_budget = p->scavenge * 4;  // bounded work per request
++  while (mt_used(p) > (int64_t)cache->cache_size) {
++    if (scav_budget > 0) {  // T3: reclaim expired bytes before evicting any live object
++      int g = mt_most_garbage(p);
++      if (g >= 0) {
++        int n = p->scavenge < scav_budget ? p->scavenge : scav_budget; scav_budget -= n;
++        if (mt_reap(p, g, req, n) > 0) { p->dbg_scav_freed_n++; continue; }
++      } else scav_budget = 0;
++    }
++    int v = pick_victim(cache, p);
++    if (v < 0) break;
++    cache_t *sv = p->sub[v];
++    if (p->utility) {
++      cache_obj_t *c = sv->to_evict(sv, req);
++#ifdef SUPPORT_TTL
++      if (c) ghost_add(p, v, c->obj_id, c->obj_size, c->exp_time);
++#else
++      if (c) ghost_add(p, v, c->obj_id, c->obj_size, 0);
++#endif
++    }
++    sv->evict(sv, req);
++    p->dbg_live_evict++;
++  }
++  cache->occupied_byte = mt_used(p);
++  return hit;
++}
++
++static bool SieveMT_get(cache_t *cache, const request_t *req) {
++  SieveMT_params_t *p = cache->eviction_params;
++  int t = mt_tenant(req->obj_id, p->K);
++  if (p->ttl) return SieveMT_get_ttl(cache, p, t, req);
++  cache_t *s = p->sub[t];
++  if (p->utility && ++p->nreq % 100000 == 0) for (int u = 0; u < p->K; u++) { p->ghits[u] *= 0.5; p->hits[u] *= 0.5; p->flips[u] *= 0.5; }
++  bool unvisited = false;
++  if (p->credit) { cache_obj_t *o = hashtable_find_obj_id(s->hashtable, req->obj_id); unvisited = o && o->sieve.freq == 0; }
++  cache_obj_t *obj = s->find(s, req, true);
++  cache->n_req += 1;
++  if (obj != NULL) { if (p->credit) { p->hits[t] += 1.0; if (unvisited) p->flips[t] += 1.0; } return true; }
++  if (p->utility && mts_get(&p->ghost[t].set, req->obj_id, NULL)) p->ghits[t] += 1.0;
++  if ((int64_t)req->obj_size > (int64_t)cache->cache_size) return false;
++  if (p->is_static) {  // private partition of cap/K bytes
++    int64_t part = (int64_t)cache->cache_size / p->K;
++    if ((int64_t)req->obj_size > part) return false;
++    s->insert(s, req);
++    while (s->occupied_byte > part) s->evict(s, req);
++    cache->occupied_byte = mt_used(p);
++    return false;
++  }
++  s->insert(s, req);
++  while (mt_used(p) > (int64_t)cache->cache_size) {
++    int v = pick_victim(cache, p);
++    if (v < 0) break;
++    cache_t *sv = p->sub[v];
++    if (p->utility) {  // remember the victim in tenant v's ghost (to_evict == the object evict removes)
++      cache_obj_t *c = sv->to_evict(sv, req);
++      if (c) ghost_add(p, v, c->obj_id, c->obj_size, 0);
++    }
++    sv->evict(sv, req);
++  }
++  cache->occupied_byte = mt_used(p);
++  return false;
++}
++
++static cache_obj_t *SieveMT_find(cache_t *cache, const request_t *req, const bool update_cache) {
++  SieveMT_params_t *p = cache->eviction_params; cache_t *s = p->sub[mt_tenant(req->obj_id, p->K)];
++  return s->find(s, req, update_cache);
++}
++static cache_obj_t *SieveMT_insert(cache_t *cache, const request_t *req) {
++  SieveMT_params_t *p = cache->eviction_params; cache_t *s = p->sub[mt_tenant(req->obj_id, p->K)];
++  return s->insert(s, req);
++}
++static void SieveMT_evict(cache_t *cache, const request_t *req) {
++  SieveMT_params_t *p = cache->eviction_params; int v = pick_victim(cache, p); if (v >= 0) p->sub[v]->evict(p->sub[v], req);
++}
++static bool SieveMT_remove(cache_t *cache, const obj_id_t obj_id) {
++  SieveMT_params_t *p = cache->eviction_params; cache_t *s = p->sub[mt_tenant(obj_id, p->K)];
++  return s->remove(s, obj_id);
++}
++static cache_obj_t *SieveMT_to_evict(cache_t *cache, const request_t *req) {
++  SieveMT_params_t *p = cache->eviction_params; int v = pick_victim(cache, p);
++  return v >= 0 ? p->sub[v]->to_evict(p->sub[v], req) : NULL;
++}
++static void SieveMT_free(cache_t *cache) {
++  SieveMT_params_t *p = cache->eviction_params;
++  if (p->ttl && getenv("VT_DEBUG")) {
++    fprintf(stderr, "scavenge-freed %llu live-evictions %llu ghost-hits counted %llu stale %llu\n",
++            (unsigned long long)p->dbg_scav_freed_n, (unsigned long long)p->dbg_live_evict,
++            (unsigned long long)p->dbg_ghost_hits, (unsigned long long)p->dbg_ghost_stale);
++    for (int t = 0; t < p->K; t++)
++      fprintf(stderr, "tenant %d occupied %lld est-expired-share %.3f\n", t, (long long)p->sub[t]->occupied_byte,
++              p->ew_seen[t] > 0 ? p->ew_exp[t] / p->ew_seen[t] : 0.0);
++  }
++  for (int t = 0; t < p->K; t++) { p->sub[t]->cache_free(p->sub[t]); free(p->ghost[t].id); free(p->ghost[t].sz); free(p->ghost[t].set.k); free(p->ghost[t].set.v); }
++  free(p); cache_struct_free(cache);
++}
++
++cache_t *SieveMT_init(const common_cache_params_t ccache_params, const char *params_str) {
++  cache_t *cache = cache_struct_init("SieveMT", ccache_params, params_str);
++  cache->cache_init = SieveMT_init; cache->cache_free = SieveMT_free; cache->get = SieveMT_get;
++  cache->find = SieveMT_find; cache->insert = SieveMT_insert; cache->evict = SieveMT_evict;
++  cache->remove = SieveMT_remove; cache->to_evict = SieveMT_to_evict; cache->obj_md_size = 0;
++  SieveMT_params_t *p = calloc(1, sizeof(SieveMT_params_t));
++  cache->eviction_params = p; p->K = 2; p->floor_frac = 0.5; p->ghost_frac = 0.25;
++  p->reap = 1; p->refresh = 1; p->eghost = 0.25;
++  if (params_str) {
++    char *dup = strdup(params_str), *rest = dup, *tok;
++    while ((tok = strsep(&rest, ",")) != NULL) {
++      while (*tok == ' ') tok++;
++      char *eq = strchr(tok, '='); if (!eq) continue; *eq = 0;
++      const char *v = eq + 1;
++      if (!strcasecmp(tok, "K")) p->K = atoi(v);
++      else if (!strcasecmp(tok, "mode")) { p->utility = !strcasecmp(v, "utility"); p->is_static = !strcasecmp(v, "static"); }
++      else if (!strcasecmp(tok, "floor")) p->floor_frac = atof(v);
++      else if (!strcasecmp(tok, "ghost")) p->ghost_frac = atof(v);
++      else if (!strcasecmp(tok, "ttl")) p->ttl = atoi(v) != 0;
++      else if (!strcasecmp(tok, "reap")) { if (!strcasecmp(v, "dir")) { p->directed = true; p->reap = 1; } else p->reap = atoi(v); }
++      else if (!strcasecmp(tok, "refresh")) p->refresh = atoi(v);
++      else if (!strcasecmp(tok, "eghost")) p->eghost = atof(v);
++      else if (!strcasecmp(tok, "scavenge")) p->scavenge = atoi(v);
++      else if (!strcasecmp(tok, "vghost")) p->vghost = atoi(v) != 0;
++      else if (!strcasecmp(tok, "live")) p->live = atoi(v) != 0;
++      else if (!strcasecmp(tok, "credit")) p->credit = !strcasecmp(v, "hits") ? 1 : !strcasecmp(v, "flips") ? 2 : 0;
++    }
++    free(dup);
++  }
++  if (p->K < 1) p->K = 1; if (p->K > MT_MAX) p->K = MT_MAX;
++  common_cache_params_t sub = ccache_params; sub.hashpower = (ccache_params.hashpower > 4) ? ccache_params.hashpower - 2 : ccache_params.hashpower;
++  char subp[96]; snprintf(subp, sizeof(subp), "reap=0,refresh=%d,ghost=%g", p->refresh, p->eghost);
++  for (int t = 0; t < p->K; t++) {
++    p->sub[t] = p->ttl ? SieveTTL_init(sub, subp) : Sieve_init(sub, NULL);  // each sub-cache may grow up to the full capacity
++    p->ghost[t].slots = 1 << 12; p->ghost[t].id = malloc(8 * p->ghost[t].slots); p->ghost[t].sz = malloc(4 * p->ghost[t].slots);
++    mts_init(&p->ghost[t].set, 1 << 12);
++  }
++  p->ghost_cap = (int64_t)(p->ghost_frac * (double)ccache_params.cache_size / p->K);
++  if (p->ttl)
++    snprintf(cache->cache_name, CACHE_NAME_ARRAY_LEN, "SieveMT-TTL-%s-r%d%s%s%s%s%s", p->is_static ? "static" : (p->utility ? "utility" : "fair"),
++             p->reap, p->directed ? "dir" : "", p->scavenge ? "-scav" : "", p->vghost ? "-vghost" : "", p->live ? "-live" : "",
++             p->credit == 1 ? "-chits" : p->credit == 2 ? "-cflips" : "");
++  else
++    snprintf(cache->cache_name, CACHE_NAME_ARRAY_LEN, "SieveMT-%s", p->is_static ? "static" : (p->utility ? "utility" : "fair"));
++  return cache;
++}
++
++#ifdef __cplusplus
++}
++#endif
+diff --git a/libCacheSim/libCacheSim/cache/eviction/SieveTTL.c b/libCacheSim/libCacheSim/cache/eviction/SieveTTL.c
+new file mode 100644
+index 0000000..a77e3a0
+--- /dev/null
++++ b/libCacheSim/libCacheSim/cache/eviction/SieveTTL.c
+@@ -0,0 +1,443 @@
++//
++//  SieveTTL: TTL-aware SIEVE (course project contribution 1).
++//
++//  Identical to Sieve.c except for two zero-metadata expiry mechanisms:
++//    M1  expiry-aware hand: the hand evicts an expired object even if its visited bit is set
++//        (original SIEVE gives such dead objects a second chance and keeps them a full sweep).
++//    M2  request-paced reaper: a second cursor walks the queue from tail to head, examining
++//        `reap` objects per request and removing expired ones; with `reap-max` > reap, every
++//        expired object found grants one extra step (adaptive), up to reap-max per request.
++//    M3  refresh in place: a request that finds an expired copy is a miss, but instead of deleting
++//        the copy and reinserting the refetched object at the head as a new, unvisited object
++//        (lazy delete), the copy is refreshed in place (new expiry, new size) and marked visited,
++//        so SIEVE keeps the popularity evidence the request just provided.
++//    M4  reap but remember (expiry ghost, ghost=f): an object removed because it expired (by M2 or
++//        M1) frees its bytes at once but leaves its key in a bounded FIFO ghost of f x #objects
++//        keys; if the key is requested again it is reinserted as visited. Expired is not dead:
++//        on some traces expired keys are re-requested soon after expiry, and reaping them without
++//        M4 throws away SIEVE's popularity evidence (docs/C1_M4_REVISION.md).
++//  No per-object field is added; exp_time is the field every TTL-supporting cache keeps.
++//  M4 costs ~6 B per cached object at f = 0.25 (vs 16 B for an exact expiry index).
++//
++//  Contribution 4 (reap-on=miss): the reaper runs only on misses (`reap` steps per miss), so a hit
++//  stays what it is in SIEVE (a lookup and a visited-bit store) and never touches the queue. This
++//  keeps SIEVE's lock-free hit path in a concurrent cache; see docs/PROGRESS_REPORT_C4.md.
++//  final design: "reap=1,refresh=1,ghost=0.25"        (requires building with -DSUPPORT_TTL=ON)
++//  other params: reap-max (adaptive reaper), m1=0, and the rejected alternatives to M4 kept for
++//  reproducibility: cold-only, grace=<s>|auto (+grace-q), value=1 (+value-w), trigger=<theta>
++//
++#include "../../dataStructure/hashtable/hashtable.h"
++#include "../../include/libCacheSim/cache.h"
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++// bounded FIFO set of keys (ghost): ring of keys + open-addressing key -> ring slot map
++typedef struct { uint64_t *ring; uint64_t head, n, rsz; uint64_t *mk; uint32_t *mi; uint64_t mcap, mn; } kghost_t;
++static inline uint64_t kg_mix(uint64_t x) { x ^= x >> 33; x *= 0xff51afd7ed558ccdULL; x ^= x >> 33; x *= 0xc4ceb9fe1a85ec53ULL; x ^= x >> 33; return x; }
++static void kg_init(kghost_t *g, uint64_t rsz) { g->rsz = rsz; g->head = g->n = 0; g->ring = calloc(rsz, 8); g->mcap = 1; while (g->mcap < 2 * rsz) g->mcap <<= 1; g->mk = calloc(g->mcap, 8); g->mi = calloc(g->mcap, 4); g->mn = 0; }
++static void kg_free(kghost_t *g) { free(g->ring); free(g->mk); free(g->mi); }
++static int64_t kg_find(const kghost_t *g, uint64_t key) { uint64_t m = g->mcap - 1, i = kg_mix(key) & m; while (g->mk[i]) { if (g->mk[i] == key) return (int64_t)i; i = (i + 1) & m; } return -1; }
++static void kg_mdel(kghost_t *g, uint64_t i) {
++  uint64_t m = g->mcap - 1, j = i;
++  for (;;) { j = (j + 1) & m; if (!g->mk[j]) break; uint64_t h = kg_mix(g->mk[j]) & m;
++    bool mv = (i <= j) ? (h <= i || h > j) : (h <= i && h > j); if (mv) { g->mk[i] = g->mk[j]; g->mi[i] = g->mi[j]; i = j; } }
++  g->mk[i] = 0; g->mn--;
++}
++// remove key if present; returns true if it was there
++static bool kg_take(kghost_t *g, uint64_t key) { key = key ? key : 1; int64_t i = kg_find(g, key); if (i < 0) return false; g->ring[g->mi[i]] = 0; kg_mdel(g, (uint64_t)i); return true; }
++static void kg_add(kghost_t *g, uint64_t key, uint64_t cap) {
++  key = key ? key : 1; if (cap > g->rsz) cap = g->rsz; if (cap < 1) cap = 1;
++  if (kg_find(g, key) >= 0) return;
++  while (g->n >= cap) { uint64_t o = (g->head + g->rsz - g->n) % g->rsz; uint64_t k = g->ring[o]; if (k) { int64_t i = kg_find(g, k); if (i >= 0) kg_mdel(g, (uint64_t)i); } g->n--; }
++  uint64_t slot = g->head; g->head = (g->head + 1) % g->rsz; g->n++; g->ring[slot] = key;
++  uint64_t m = g->mcap - 1, i = kg_mix(key) & m; while (g->mk[i]) i = (i + 1) & m; g->mk[i] = key; g->mi[i] = (uint32_t)slot; g->mn++;
++}
++
++typedef struct {
++  cache_obj_t *q_head;
++  cache_obj_t *q_tail;
++  cache_obj_t *pointer;  // the SIEVE hand
++  cache_obj_t *reaper;   // M2 cursor
++  int reap;
++  int reap_max;
++  bool m1;
++  bool refresh;  // M3
++  bool cold_only;  // reap / M1-evict an expired object only if its visited bit is clear
++  // M4 grace: an expired object is treated as dead (reaped by M2, evicted regardless of its bit by
++  // M1) only once it has been expired for longer than G. grace<0: G learned online as the
++  // grace-q quantile of observed expiry-to-re-request delays (from M3 refresh events), kept in one
++  // global decayed log2 histogram; grace>=0: fixed G in seconds (0 = no grace, the original M1/M2)
++  double grace;
++  double grace_q;
++  double hist[33];
++  double hist_n;
++  int64_t G;
++  // M4 value-aware expiry (value=1): an expired object is reaped (M2) or evicted regardless of its
++  // bit (M1) only if expired objects of its age are no more likely to be re-requested than the
++  // objects SIEVE evicts anyway. Measured with one small sampled ghost (keys with hash%64==0): a
++  // FIFO of recently removed sampled keys, tagged with how they left (age bucket of a dead-reaped
++  // object, or "evicted"), sized to the sampled share of the cache so both kinds share one horizon.
++  // Sampled keys are always reaped when expired (exploration), so the estimate never starves.
++  bool value;
++  double value_w;  // reap iff P(re-request | expired, age bucket) <= w * P(re-request | evicted)
++  uint64_t *g_key;  // ring of sampled removed keys (0 = deleted slot)
++  uint8_t *g_type;
++  uint64_t g_head, g_n, g_ring;
++  uint64_t *m_key; uint32_t *m_idx; uint64_t m_cap, m_n;  // key -> ring index
++  double g_rem[34], g_hit[34], g_events;
++  uint64_t dbg_reap_s, dbg_reap_u, dbg_reap_nodata, dbg_m1;
++  // M4 garbage trigger (trigger=theta in [0,1], <0 = off): the reaper keeps walking but removes
++  // expired objects (and M1 evicts expired visited objects) only while the bytes-weighted EWMA of
++  // the expired share of the objects it examines exceeds theta, i.e. only when expired objects are
++  // accumulating as garbage rather than being refreshed and recycled by the hand
++  double trigger, ew_exp, ew_sum_bytes, dbg_ew_acc; uint64_t dbg_ew_n;
++  bool garbage;
++  // M4 expiry ghost (ghost=f > 0): objects removed because they expired (M2 reaper, M1 hand) leave
++  // their key in a bounded FIFO ghost of f * (#cached objects) keys; a key re-inserted while in the
++  // ghost is inserted as visited, i.e. it keeps the popularity evidence that refresh-in-place (M3)
++  // would have kept, while its value bytes were already freed
++  double ghost_f;
++  bool ghost_evict;  // also remember ordinarily evicted keys (GhostSIEVE's idea, composed with M4)
++  kghost_t eg;
++  uint64_t eg_hits;
++  bool reap_miss;  // contribution 4: reaper only on the miss path
++} SieveTTL_params_t;
++
++#define VT_EVICT 33
++static inline uint64_t vt_mix(uint64_t x) { x ^= x >> 31; x *= 0x7fb5d329728ea185ULL; x ^= x >> 27; x *= 0x81dadef4bc2dd44dULL; x ^= x >> 33; return x; }
++static inline bool vt_sampled(uint64_t id) { return (vt_mix(id) & 63) == 0; }
++static int64_t vt_find(SieveTTL_params_t *p, uint64_t key) {
++  key = key ? key : 1; uint64_t m = p->m_cap - 1, i = vt_mix(key) & m;
++  while (p->m_key[i]) { if (p->m_key[i] == key) return (int64_t)i; i = (i + 1) & m; } return -1;
++}
++static void vt_mdel(SieveTTL_params_t *p, uint64_t i) {  // backward-shift deletion
++  uint64_t m = p->m_cap - 1, j = i;
++  for (;;) { j = (j + 1) & m; if (!p->m_key[j]) break; uint64_t h = vt_mix(p->m_key[j]) & m;
++    bool mv = (i <= j) ? (h <= i || h > j) : (h <= i && h > j);
++    if (mv) { p->m_key[i] = p->m_key[j]; p->m_idx[i] = p->m_idx[j]; i = j; } }
++  p->m_key[i] = 0; p->m_n--;
++}
++static void vt_record_removal(cache_t *cache, SieveTTL_params_t *p, uint64_t id, int type) {
++  if (!p->value || !vt_sampled(id)) return;
++  uint64_t key = id ? id : 1;
++  if (vt_find(p, key) >= 0) return;
++  uint64_t cap = (uint64_t)(cache->n_obj >> 6) + 64; if (cap > p->g_ring - 1) cap = p->g_ring - 1;
++  while (p->g_n >= cap) {  // pop oldest
++    uint64_t o = (p->g_head + p->g_ring - p->g_n) % p->g_ring; uint64_t k = p->g_key[o];
++    if (k) { int64_t mi = vt_find(p, k); if (mi >= 0) vt_mdel(p, (uint64_t)mi); }
++    p->g_n--;
++  }
++  uint64_t slot = p->g_head; p->g_head = (p->g_head + 1) % p->g_ring; p->g_n++;
++  p->g_key[slot] = key; p->g_type[slot] = (uint8_t)type;
++  uint64_t m = p->m_cap - 1, i = vt_mix(key) & m; while (p->m_key[i]) i = (i + 1) & m;
++  p->m_key[i] = key; p->m_idx[i] = (uint32_t)slot; p->m_n++;
++  p->g_rem[type] += 1; p->g_events += 1;
++  if (p->g_events >= 65536 && getenv("VT_DEBUG")) {
++    double r = 0, h = 0; for (int t = 0; t < 33; t++) { r += p->g_rem[t]; h += p->g_hit[t]; }
++    fprintf(stderr, "epoch n_req=%lld pe=%.3f pooled_exp=%.3f (rem %.0f) reaped_u=%llu\n", (long long)cache->n_req,
++            (p->g_hit[VT_EVICT] + 1) / (p->g_rem[VT_EVICT] + 2), (h + 1) / (r + 2), r, (unsigned long long)p->dbg_reap_u);
++  }
++  if (p->g_events >= 65536) { for (int t = 0; t < 34; t++) { p->g_rem[t] *= 0.5; p->g_hit[t] *= 0.5; } p->g_events = 0; }
++}
++static void vt_on_insert(SieveTTL_params_t *p, uint64_t id) {
++  if (!p->value || !vt_sampled(id)) return;
++  int64_t mi = vt_find(p, id ? id : 1); if (mi < 0) return;
++  uint32_t slot = p->m_idx[mi]; p->g_hit[p->g_type[slot]] += 1; p->g_key[slot] = 0; vt_mdel(p, (uint64_t)mi);
++}
++static inline int age_bucket(int64_t age) { int b = 0; while (b < 32 && ((int64_t)1 << b) <= age) b++; return b; }
++// may an expired object of this age be treated as dead?
++static bool vt_reap_ok(const SieveTTL_params_t *p, int b) {
++  double pe = (p->g_hit[VT_EVICT] + 1) / (p->g_rem[VT_EVICT] + 2);
++  double r = p->g_rem[b], h = p->g_hit[b];
++  if (r < 32) { r = 0; h = 0; for (int t = 0; t < 33; t++) { r += p->g_rem[t]; h += p->g_hit[t]; } }
++  if (r < 32) return true;  // no evidence yet: original M1/M2 behaviour
++  return (h + 1) / (r + 2) <= p->value_w * pe;
++}
++
++static void SieveTTL_free(cache_t *cache);
++static bool SieveTTL_get(cache_t *cache, const request_t *req);
++static cache_obj_t *SieveTTL_find(cache_t *cache, const request_t *req,
++                                  const bool update_cache);
++static cache_obj_t *SieveTTL_insert(cache_t *cache, const request_t *req);
++static cache_obj_t *SieveTTL_to_evict(cache_t *cache, const request_t *req);
++static void SieveTTL_evict(cache_t *cache, const request_t *req);
++static bool SieveTTL_remove(cache_t *cache, const obj_id_t obj_id);
++static void SieveTTL_remove_obj(cache_t *cache, cache_obj_t *obj);
++
++// expiry time of a cached copy (0 when libCacheSim is built without TTL support)
++static inline int64_t obj_exp_time(const cache_obj_t *obj) {
++#ifdef SUPPORT_TTL
++  return (int64_t)obj->exp_time;
++#else
++  (void)obj;
++  return 0;
++#endif
++}
++
++static inline bool is_expired(const cache_obj_t *obj, const request_t *req) {
++#ifdef SUPPORT_TTL
++  return obj->exp_time != 0 && obj->exp_time <= req->clock_time;
++#else
++  (void)obj; (void)req;
++  return false;
++#endif
++}
++
++// expired for longer than the grace period G (M4): presumed dead, not about to be refreshed
++static inline bool is_dead(const cache_obj_t *obj, const request_t *req, const SieveTTL_params_t *p) {
++#ifdef SUPPORT_TTL
++  if (p->trigger >= 0) return p->garbage && obj->exp_time != 0 && obj->exp_time <= req->clock_time;
++  if (p->value) {
++    if (obj->exp_time == 0 || obj->exp_time > req->clock_time) return false;
++    return vt_sampled(obj->obj_id) || vt_reap_ok(p, age_bucket((int64_t)req->clock_time - (int64_t)obj->exp_time));
++  }
++  return obj->exp_time != 0 && (int64_t)obj->exp_time + p->G <= (int64_t)req->clock_time;
++#else
++  (void)obj; (void)req; (void)p;
++  return false;
++#endif
++}
++
++static void grace_observe(SieveTTL_params_t *p, int64_t delay) {
++  if (p->grace >= 0) return;
++  int b = 0; while (b < 32 && ((int64_t)1 << b) <= delay) b++;  // bucket b holds delays in [2^(b-1), 2^b)
++  p->hist[b] += 1; p->hist_n += 1;
++  if (p->hist_n >= 100000) { for (int i = 0; i < 33; i++) p->hist[i] *= 0.5; p->hist_n *= 0.5; }
++  // recompute G as the upper edge of the grace-q quantile bucket (cheap: 33 buckets)
++  double acc = 0, tot = 0; for (int i = 0; i < 33; i++) tot += p->hist[i];
++  for (int i = 0; i < 33; i++) { acc += p->hist[i]; if (acc >= p->grace_q * tot) { p->G = ((int64_t)1 << i); break; } }
++}
++
++static void SieveTTL_parse_params(cache_t *cache, const char *params_str) {
++  SieveTTL_params_t *params = cache->eviction_params;
++  if (params_str == NULL) return;
++  char *dup = strdup(params_str), *rest = dup, *tok;
++  while ((tok = strsep(&rest, ",")) != NULL) {
++    while (*tok == ' ') tok++;
++    char *eq = strchr(tok, '=');
++    if (eq == NULL) continue;
++    *eq = '\0';
++    const char *k = tok, *v = eq + 1;
++    if (strcasecmp(k, "reap") == 0) params->reap = atoi(v);
++    else if (strcasecmp(k, "reap-max") == 0) params->reap_max = atoi(v);
++    else if (strcasecmp(k, "m1") == 0) params->m1 = atoi(v) != 0;
++    else if (strcasecmp(k, "refresh") == 0) params->refresh = atoi(v) != 0;
++    else if (strcasecmp(k, "cold-only") == 0) params->cold_only = atoi(v) != 0;
++    else if (strcasecmp(k, "grace") == 0) params->grace = strcasecmp(v, "auto") == 0 ? -1 : atof(v);
++    else if (strcasecmp(k, "grace-q") == 0) params->grace_q = atof(v);
++    else if (strcasecmp(k, "value") == 0) params->value = atoi(v) != 0;
++    else if (strcasecmp(k, "trigger") == 0) params->trigger = atof(v);
++    else if (strcasecmp(k, "ghost") == 0) params->ghost_f = atof(v);
++    else if (strcasecmp(k, "ghost-evict") == 0) params->ghost_evict = atoi(v) != 0;
++    else if (strcasecmp(k, "value-w") == 0) params->value_w = atof(v);
++    else if (strcasecmp(k, "reap-on") == 0) params->reap_miss = strcasecmp(v, "miss") == 0;
++    else if (strcasecmp(k, "print") == 0) printf("reap=%d,reap-max=%d,m1=%d\n", params->reap, params->reap_max, params->m1);
++    else ERROR("SieveTTL does not support parameter %s\n", k);
++  }
++  free(dup);
++}
++
++cache_t *SieveTTL_init(const common_cache_params_t ccache_params,
++                       const char *cache_specific_params) {
++  cache_t *cache =
++      cache_struct_init("SieveTTL", ccache_params, cache_specific_params);
++  cache->cache_init = SieveTTL_init;
++  cache->cache_free = SieveTTL_free;
++  cache->get = SieveTTL_get;
++  cache->find = SieveTTL_find;
++  cache->insert = SieveTTL_insert;
++  cache->evict = SieveTTL_evict;
++  cache->remove = SieveTTL_remove;
++  cache->to_evict = SieveTTL_to_evict;
++  cache->obj_md_size = ccache_params.consider_obj_metadata ? 1 : 0;
++
++  cache->eviction_params = my_malloc(SieveTTL_params_t);
++  memset(cache->eviction_params, 0, sizeof(SieveTTL_params_t));
++  SieveTTL_params_t *params = (SieveTTL_params_t *)cache->eviction_params;
++  params->reap = 1;
++  params->reap_max = 0;
++  params->m1 = true;
++  params->grace = 0;
++  params->grace_q = 0.9;
++  params->value_w = 1.0;
++  params->trigger = -1;
++  SieveTTL_parse_params(cache, cache_specific_params);
++  if (params->ghost_f > 0) kg_init(&params->eg, 1 << 22);
++  if (params->value) {
++    params->g_ring = 1 << 18; params->g_key = calloc(params->g_ring, 8); params->g_type = calloc(params->g_ring, 1);
++    params->m_cap = 1 << 19; params->m_key = calloc(params->m_cap, 8); params->m_idx = calloc(params->m_cap, 4);
++  }
++  params->G = params->grace > 0 ? (int64_t)params->grace : 0;
++  if (params->reap_miss || params->reap_max > 0 || params->reap != 1 || !params->m1 || params->refresh || params->cold_only || params->grace != 0 || params->value || params->trigger >= 0 || params->ghost_f > 0) {
++    char name[64], g[24] = "";
++    if (params->ghost_f > 0) snprintf(g, sizeof(g), "-ghost%.2g%s", params->ghost_f, params->ghost_evict ? "+evict" : "");
++    else if (params->trigger >= 0) snprintf(g, sizeof(g), "-trigger%.2g", params->trigger);
++    else if (params->value) snprintf(g, sizeof(g), "-value%.2g", params->value_w);
++    else if (params->grace < 0) snprintf(g, sizeof(g), "-graceq%.2f", params->grace_q);
++    else if (params->grace > 0) snprintf(g, sizeof(g), "-grace%.0f", params->grace);
++    snprintf(name, sizeof(name), "SieveTTL-k%d%s%s%s%s%s%s", params->reap, params->reap_miss ? "-onmiss" : "",
++             params->reap_max > 0 ? "-adaptive" : "", params->m1 ? "" : "-noM1", params->refresh ? "-M3" : "",
++             params->cold_only ? "-cold" : "", g);
++    snprintf(cache->cache_name, CACHE_NAME_ARRAY_LEN, "%s", name);
++  }
++  return cache;
++}
++
++static void SieveTTL_free(cache_t *cache) {
++  SieveTTL_params_t *p = cache->eviction_params;
++  if (p->trigger >= 0 && getenv("VT_DEBUG"))
++    fprintf(stderr, "mean expired-bytes fraction seen by reaper %.4f reaped %llu\n", p->dbg_ew_n ? p->dbg_ew_acc / p->dbg_ew_n : 0, (unsigned long long)(p->dbg_reap_s + p->dbg_reap_u));
++  if (p->value && getenv("VT_DEBUG")) {
++    fprintf(stderr, "reaped sampled %llu unsampled %llu\n", (unsigned long long)p->dbg_reap_s, (unsigned long long)p->dbg_reap_u);
++    fprintf(stderr, "type rem hit P\n");
++    for (int t = 0; t < 34; t++) if (p->g_rem[t] > 0) fprintf(stderr, "%s%d %.0f %.0f %.4f\n", t == VT_EVICT ? "evict" : "age<2^", t, p->g_rem[t], p->g_hit[t], (p->g_hit[t] + 1) / (p->g_rem[t] + 2));
++  }
++  if (p->ghost_f > 0) { if (getenv("VT_DEBUG")) fprintf(stderr, "expiry-ghost hits %llu\n", (unsigned long long)p->eg_hits); kg_free(&p->eg); }
++  free(p->g_key); free(p->g_type); free(p->m_key); free(p->m_idx);
++  free(cache->eviction_params);
++  cache_struct_free(cache);
++}
++
++// M2: request-paced reaper, runs before each request is served
++static void SieveTTL_reap(cache_t *cache, const request_t *req) {
++  SieveTTL_params_t *params = cache->eviction_params;
++  int budget = params->reap;
++  for (int b = 0; b < budget && params->q_tail != NULL; b++) {
++    if (params->reaper == NULL) params->reaper = params->q_tail;  // wrap
++    cache_obj_t *obj = params->reaper;
++    params->reaper = obj->queue.prev;
++    if (params->trigger >= 0) {
++      const double a = 1.0 / 4096;
++      params->ew_exp = (1 - a) * params->ew_exp + a * (is_expired(obj, req) ? (double)obj->obj_size : 0.0);
++      params->ew_sum_bytes = (1 - a) * params->ew_sum_bytes + a * (double)obj->obj_size;
++      double frac = params->ew_sum_bytes > 0 ? params->ew_exp / params->ew_sum_bytes : 0;
++      params->garbage = frac > params->trigger;
++      params->dbg_ew_acc += frac; params->dbg_ew_n++;
++    }
++    if (is_dead(obj, req, params) && !(params->cold_only && obj->sieve.freq > 0)) {
++      vt_record_removal(cache, params, obj->obj_id, age_bucket((int64_t)req->clock_time - obj_exp_time(obj)));
++      if (vt_sampled(obj->obj_id)) params->dbg_reap_s++; else params->dbg_reap_u++;
++      if (params->ghost_f > 0) kg_add(&params->eg, obj->obj_id, (uint64_t)(params->ghost_f * cache->n_obj) + 16);
++      SieveTTL_remove_obj(cache, obj);
++      if (params->reap_max > budget) budget++;
++    }
++  }
++}
++
++// contribution 3: lets a multi-tenant wrapper (SieveMT, sub=ttl) drive this cache's reaper from
++// outside (the wrapper creates the sub-cache with reap=0 and decides which tenant's reaper runs).
++// Examines up to n objects; adds the bytes examined and the expired bytes examined to *seen_b and
++// *exp_b (the wrapper's per-tenant garbage estimate); returns the bytes freed.
++int64_t SieveTTL_reap_n(cache_t *cache, const request_t *req, int n, int64_t *seen_b, int64_t *exp_b) {
++  SieveTTL_params_t *params = cache->eviction_params;
++  int64_t freed = 0;
++  for (int b = 0; b < n && params->q_tail != NULL; b++) {
++    if (params->reaper == NULL) params->reaper = params->q_tail;  // wrap
++    cache_obj_t *obj = params->reaper;
++    params->reaper = obj->queue.prev;
++    if (seen_b) *seen_b += obj->obj_size;
++    if (is_expired(obj, req) && exp_b) *exp_b += obj->obj_size;
++    if (is_dead(obj, req, params) && !(params->cold_only && obj->sieve.freq > 0)) {
++      if (params->ghost_f > 0) kg_add(&params->eg, obj->obj_id, (uint64_t)(params->ghost_f * cache->n_obj) + 16);
++      freed += obj->obj_size;
++      SieveTTL_remove_obj(cache, obj);
++    }
++  }
++  return freed;
++}
++
++static bool SieveTTL_get(cache_t *cache, const request_t *req) {
++  SieveTTL_params_t *params = cache->eviction_params;
++  if (!params->reap_miss) SieveTTL_reap(cache, req);
++  else {  // C4: reap only if this request is a miss (absent, or present but expired)
++    cache_obj_t *o = hashtable_find_obj_id(cache->hashtable, req->obj_id);
++    if (o == NULL || is_expired(o, req)) SieveTTL_reap(cache, req);
++  }
++#ifdef SUPPORT_TTL
++  if (params->refresh) {  // M3: refresh an expired copy in place instead of delete + reinsert
++    cache_obj_t *obj = hashtable_find_obj_id(cache->hashtable, req->obj_id);
++    if (obj != NULL && is_expired(obj, req)) {
++      cache->n_req += 1;
++      grace_observe(params, (int64_t)req->clock_time - (int64_t)obj->exp_time);
++      obj->exp_time = req->ttl > 0 ? (uint32_t)(req->clock_time + req->ttl) : 0;
++      obj->sieve.freq = 1;  // set before any eviction below (which may evict obj itself)
++      if (obj->obj_size != req->obj_size) {
++        cache->occupied_byte += (int64_t)req->obj_size - (int64_t)obj->obj_size;
++        obj->obj_size = req->obj_size;
++        while (cache->occupied_byte > (int64_t)cache->cache_size && cache->n_obj > 1) SieveTTL_evict(cache, req);
++      }
++      return false;  // the request itself is a miss (the value had to be refetched)
++    }
++  }
++#endif
++  return cache_get_base(cache, req);
++}
++
++static cache_obj_t *SieveTTL_find(cache_t *cache, const request_t *req,
++                                  const bool update_cache) {
++  cache_obj_t *cache_obj = cache_find_base(cache, req, update_cache);
++  if (cache_obj != NULL && update_cache) {
++    cache_obj->sieve.freq = 1;
++  }
++  return cache_obj;
++}
++
++static cache_obj_t *SieveTTL_insert(cache_t *cache, const request_t *req) {
++  SieveTTL_params_t *params = cache->eviction_params;
++  vt_on_insert(params, req->obj_id);
++  cache_obj_t *obj = cache_insert_base(cache, req);
++  prepend_obj_to_head(&params->q_head, &params->q_tail, obj);
++  obj->sieve.freq = 0;
++  if (params->ghost_f > 0 && kg_take(&params->eg, req->obj_id)) { obj->sieve.freq = 1; params->eg_hits++; }
++  return obj;
++}
++
++static cache_obj_t *SieveTTL_to_evict(cache_t *cache, const request_t *req) {
++  SieveTTL_params_t *params = cache->eviction_params;
++  cache_obj_t *obj = params->pointer == NULL ? params->q_tail : params->pointer;
++  int guard = 0;
++  while (obj != NULL && obj->sieve.freq > 0 && !(params->m1 && !params->cold_only && is_dead(obj, req, params))) {
++    obj = obj->queue.prev == NULL ? params->q_tail : obj->queue.prev;
++    if (++guard > 2 * (int)cache->n_obj + 2) break;  // every object visited: plain SIEVE would clear bits
++  }
++  return obj;
++}
++
++static void SieveTTL_evict(cache_t *cache, const request_t *req) {
++  SieveTTL_params_t *params = cache->eviction_params;
++  cache_obj_t *obj = params->pointer == NULL ? params->q_tail : params->pointer;
++  while (obj->sieve.freq > 0) {
++    if (params->m1 && !params->cold_only && is_dead(obj, req, params)) break;  // M1: no second chance for dead objects
++    obj->sieve.freq -= 1;
++    obj = obj->queue.prev == NULL ? params->q_tail : obj->queue.prev;
++  }
++  params->pointer = obj->queue.prev;
++  if (params->reaper == obj) params->reaper = obj->queue.prev;
++  if (params->ghost_f > 0 && (params->ghost_evict || is_expired(obj, req))) kg_add(&params->eg, obj->obj_id, (uint64_t)(params->ghost_f * cache->n_obj) + 16);
++  if (params->value)
++    vt_record_removal(cache, params, obj->obj_id,
++                      is_expired(obj, req) ? age_bucket((int64_t)req->clock_time - obj_exp_time(obj)) : VT_EVICT);
++  remove_obj_from_list(&params->q_head, &params->q_tail, obj);
++  cache_evict_base(cache, obj, true);
++}
++
++static void SieveTTL_remove_obj(cache_t *cache, cache_obj_t *obj_to_remove) {
++  SieveTTL_params_t *params = cache->eviction_params;
++  if (obj_to_remove == params->pointer) params->pointer = obj_to_remove->queue.prev;
++  if (obj_to_remove == params->reaper) params->reaper = obj_to_remove->queue.prev;
++  remove_obj_from_list(&params->q_head, &params->q_tail, obj_to_remove);
++  cache_remove_obj_base(cache, obj_to_remove, true);
++}
++
++static bool SieveTTL_remove(cache_t *cache, const obj_id_t obj_id) {
++  cache_obj_t *obj = hashtable_find_obj_id(cache->hashtable, obj_id);
++  if (obj == NULL) return false;
++  SieveTTL_remove_obj(cache, obj);
++  return true;
++}
++
++#ifdef __cplusplus
++}
++#endif
+diff --git a/libCacheSim/libCacheSim/cache/eviction/SieveVariants.c b/libCacheSim/libCacheSim/cache/eviction/SieveVariants.c
+new file mode 100644
+index 0000000..9c3e761
+--- /dev/null
++++ b/libCacheSim/libCacheSim/cache/eviction/SieveVariants.c
+@@ -0,0 +1,255 @@
++//
++//  SieveVariants.c - competitor SIEVE extensions from the literature, for the course-project
++//  benchmark. All share SIEVE's queue/hand code path (Sieve.c) and differ only where noted.
++//
++//    SieveK      Marc Brooker, "Why Aren't We SIEVE-ing?" (2023): a saturating counter (max k)
++//                instead of the visited bit; the hand decrements instead of clearing. k=1 == SIEVE.
++//                params: k=2
++//    GhostSieve  Hu, Li, Balachandran, "Is SIEVE better than LRU?" (Stanford CS244C, 2026),
++//                Algorithm 1: evicted ids go to a ghost FIFO (capacity = cache size); a miss that
++//                hits the ghost is inserted with visited=1.
++//    LenSieve    Tanvir & Kesidis, "Caching Policies based on Object Sizes" (arXiv 2610.21035),
++//                Dual-Threshold (default) or Mean-Threshold length-aware SIEVE: the counter is set
++//                from the object's size L relative to the running mean T of distinct object sizes.
++//                hit: c = tau(L); insert: c = max(tau(L)-1, 0); hand: c==0 -> evict else c--.
++//                Dual: tau = 2 if L<T, 1 if T<=L<2T, 0 if L>=2T. Mean: tau = 2 if L<T else 1.
++//                params: mode=dual|mean
++//    RandSieve   APPROXIMATION of Wang, Desnoyers, Van Houdt, "Performance Analysis of the
++//                Randomized SIEVE/CLOCK Cache Replacement Algorithm" (SIGMETRICS'26) built from
++//                its abstract only (the paper was not accessible): K-level access counters
++//                (ceil(log2(K+1)) bits, K=15 = 4 bits, where the abstract says most of the gain
++//                is reached); eviction samples a uniformly random resident object, decrements a
++//                non-zero counter and samples again, evicting the first object with counter 0.
++//                params: K=15
++//    SRSieve     RECONSTRUCTION of SR-SIEVE from Zheng & Yang, "SR-Gadgets" (arXiv 2609.30468):
++//                ProbBypass (at the first eviction the oldest 90% of objects are marked visited)
++//                + RecencyGuard (ghost FIFO of capacity = cache size; an evicted object enters the
++//                ghost only if its last-access vtime exceeds the watermark W = min vtime of
++//                visited objects, recomputed when the hand wraps; a ghost hit is inserted visited
++//                only if its vtime > W). The paper's "stable freq-0 eviction set" path is omitted
++//                because the paper leaves it under-specified.
++//
++#include "../../dataStructure/hashtable/hashtable.h"
++#include "../../include/libCacheSim/cache.h"
++#include "../../include/libCacheSim/evictionAlgo.h"
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++enum { V_SIEVEK, V_GHOST, V_LEN, V_RAND, V_SR };
++
++// open-addressing set of uint64 ids with an associated uint64 value (ghost vtime / seen flag)
++typedef struct { uint64_t *k, *v; uint64_t cap, n; } idset_t;
++static uint64_t ids_mix(uint64_t x) { x ^= x >> 33; x *= 0xff51afd7ed558ccdULL; x ^= x >> 33; return x; }
++static void ids_init(idset_t *s, uint64_t cap) { s->cap = cap; s->n = 0; s->k = calloc(cap, 8); s->v = calloc(cap, 8); }
++static void ids_put(idset_t *s, uint64_t key, uint64_t val);
++static void ids_grow(idset_t *s) {
++  idset_t o = *s; ids_init(s, o.cap * 2);
++  for (uint64_t i = 0; i < o.cap; i++) if (o.k[i]) ids_put(s, o.k[i], o.v[i]);
++  free(o.k); free(o.v);
++}
++static void ids_put(idset_t *s, uint64_t key, uint64_t val) {
++  key = key ? key : 1; if ((s->n + 1) * 10 > s->cap * 7) ids_grow(s);
++  uint64_t i = ids_mix(key) & (s->cap - 1);
++  while (s->k[i] && s->k[i] != key) i = (i + 1) & (s->cap - 1);
++  if (!s->k[i]) s->n++;
++  s->k[i] = key; s->v[i] = val;
++}
++static bool ids_get(idset_t *s, uint64_t key, uint64_t *val) {
++  key = key ? key : 1; uint64_t i = ids_mix(key) & (s->cap - 1);
++  while (s->k[i]) { if (s->k[i] == key) { if (val) *val = s->v[i]; return true; } i = (i + 1) & (s->cap - 1); }
++  return false;
++}
++static void ids_del(idset_t *s, uint64_t key) {  // backward-shift deletion
++  key = key ? key : 1; uint64_t m = s->cap - 1, i = ids_mix(key) & m;
++  while (s->k[i] && s->k[i] != key) i = (i + 1) & m;
++  if (!s->k[i]) return;
++  uint64_t j = i;
++  for (;;) {
++    j = (j + 1) & m; if (!s->k[j]) break;
++    uint64_t h = ids_mix(s->k[j]) & m;
++    bool mv = (i <= j) ? (h <= i || h > j) : (h <= i && h > j);
++    if (mv) { s->k[i] = s->k[j]; s->v[i] = s->v[j]; i = j; }
++  }
++  s->k[i] = 0; s->v[i] = 0; s->n--;
++}
++
++// ghost FIFO: ids with sizes, byte capacity; lookup through an idset (value = vtime)
++typedef struct { uint64_t *id; uint32_t *sz; uint64_t head, tail, cap_slots; int64_t bytes, cap_bytes; idset_t set; } ghost_t;
++static void ghost_init(ghost_t *g, int64_t cap_bytes) {
++  g->cap_slots = 1 << 16; g->id = malloc(8 * g->cap_slots); g->sz = malloc(4 * g->cap_slots);
++  g->head = g->tail = 0; g->bytes = 0; g->cap_bytes = cap_bytes; ids_init(&g->set, 1 << 16);
++}
++static void ghost_push(ghost_t *g, uint64_t id, uint32_t sz, uint64_t vtime) {
++  if (g->tail - g->head == g->cap_slots) {  // grow ring
++    uint64_t nc = g->cap_slots * 2; uint64_t *ni = malloc(8 * nc); uint32_t *ns = malloc(4 * nc);
++    for (uint64_t i = g->head; i < g->tail; i++) { ni[i % nc] = g->id[i % g->cap_slots]; ns[i % nc] = g->sz[i % g->cap_slots]; }
++    free(g->id); free(g->sz); g->id = ni; g->sz = ns; g->cap_slots = nc;
++  }
++  g->id[g->tail % g->cap_slots] = id; g->sz[g->tail % g->cap_slots] = sz; g->tail++;
++  g->bytes += sz; ids_put(&g->set, id, vtime);
++  while (g->bytes > g->cap_bytes && g->head < g->tail) {  // FIFO trim (stale ids already deleted from set are skipped)
++    uint64_t oid = g->id[g->head % g->cap_slots]; g->bytes -= g->sz[g->head % g->cap_slots]; g->head++;
++    uint64_t v; if (ids_get(&g->set, oid, &v)) ids_del(&g->set, oid);
++  }
++}
++
++typedef struct {
++  cache_obj_t *q_head, *q_tail, *pointer;
++  int variant;
++  int k;                 // SieveK max count; RandSieve K
++  bool len_dual;         // LenSieve mode
++  idset_t seen; long double size_sum; uint64_t n_seen;  // LenSieve running mean over distinct objects
++  ghost_t ghost;         // GhostSieve / SRSieve
++  uint64_t vtime;        // request counter (SRSieve)
++  uint64_t watermark;    // SRSieve W
++  bool first_evict_done; // SRSieve ProbBypass
++} SV_params_t;
++
++static void SV_free(cache_t *cache) {
++  SV_params_t *p = cache->eviction_params;
++  if (p->variant == V_LEN) { free(p->seen.k); free(p->seen.v); }
++  if (p->variant == V_GHOST || p->variant == V_SR) { free(p->ghost.id); free(p->ghost.sz); free(p->ghost.set.k); free(p->ghost.set.v); }
++  free(p); cache_struct_free(cache);
++}
++
++static int len_tau(SV_params_t *p, int64_t L) {
++  double T = p->n_seen ? (double)(p->size_sum / p->n_seen) : (double)L;
++  if (p->len_dual) return L < T ? 2 : (L < 2 * T ? 1 : 0);
++  return L < T ? 2 : 1;
++}
++
++static cache_obj_t *SV_find(cache_t *cache, const request_t *req, const bool update_cache) {
++  SV_params_t *p = cache->eviction_params;
++  cache_obj_t *obj = cache_find_base(cache, req, update_cache);
++  if (obj != NULL && update_cache) {
++    switch (p->variant) {
++      case V_SIEVEK: case V_RAND: if (obj->sieve.freq < p->k) obj->sieve.freq++; break;
++      case V_LEN: obj->sieve.freq = len_tau(p, obj->obj_size); break;
++      case V_SR: obj->sieve.freq = 1; obj->misc.next_access_vtime = (int64_t)p->vtime; break;  // vtime of last access
++      default: obj->sieve.freq = 1;
++    }
++  }
++  return obj;
++}
++
++static cache_obj_t *SV_insert(cache_t *cache, const request_t *req) {
++  SV_params_t *p = cache->eviction_params;
++  cache_obj_t *obj = cache_insert_base(cache, req);
++  prepend_obj_to_head(&p->q_head, &p->q_tail, obj);
++  obj->sieve.freq = 0;
++  if (p->variant == V_LEN) {
++    if (!ids_get(&p->seen, obj->obj_id, NULL)) { ids_put(&p->seen, obj->obj_id, 1); p->size_sum += obj->obj_size; p->n_seen++; }
++    int t = len_tau(p, obj->obj_size); obj->sieve.freq = t > 0 ? t - 1 : 0;
++  } else if (p->variant == V_GHOST || p->variant == V_SR) {
++    uint64_t gv;
++    if (ids_get(&p->ghost.set, obj->obj_id, &gv)) {
++      ids_del(&p->ghost.set, obj->obj_id);
++      obj->sieve.freq = (p->variant == V_GHOST) ? 1 : (gv > p->watermark ? 1 : 0);
++    }
++    if (p->variant == V_SR) obj->misc.next_access_vtime = (int64_t)p->vtime;
++  }
++  return obj;
++}
++
++static void SV_remove_obj(cache_t *cache, cache_obj_t *obj) {
++  SV_params_t *p = cache->eviction_params;
++  if (obj == p->pointer) p->pointer = obj->queue.prev;
++  remove_obj_from_list(&p->q_head, &p->q_tail, obj);
++  cache_remove_obj_base(cache, obj, true);
++}
++
++static void sr_recompute_watermark(SV_params_t *p) {
++  uint64_t w = UINT64_MAX;
++  for (cache_obj_t *o = p->q_tail; o != NULL; o = o->queue.prev)
++    if (o->sieve.freq > 0 && (uint64_t)o->misc.next_access_vtime < w) w = (uint64_t)o->misc.next_access_vtime;
++  p->watermark = (w == UINT64_MAX) ? 0 : w;
++}
++
++static void SV_evict(cache_t *cache, const request_t *req) {
++  SV_params_t *p = cache->eviction_params;
++  cache_obj_t *obj = NULL;
++  if (p->variant == V_RAND) {
++    for (;;) {  // random sampling with K-level counters
++      obj = hashtable_rand_obj(cache->hashtable);
++      if (obj->sieve.freq == 0) break;
++      obj->sieve.freq--;
++    }
++    if (obj == p->pointer) p->pointer = obj->queue.prev;
++    remove_obj_from_list(&p->q_head, &p->q_tail, obj);
++    cache_evict_base(cache, obj, true);
++    return;
++  }
++  if (p->variant == V_SR && !p->first_evict_done) {  // ProbBypass: oldest 90% marked visited
++    p->first_evict_done = true;
++    uint64_t n = cache->n_obj, lim = (uint64_t)(0.9 * (double)n), i = 0;
++    for (cache_obj_t *o = p->q_tail; o != NULL; o = o->queue.prev, i++) o->sieve.freq = (i < lim) ? 1 : 0;
++    sr_recompute_watermark(p);
++  }
++  obj = p->pointer == NULL ? p->q_tail : p->pointer;
++  while (obj->sieve.freq > 0) {
++    obj->sieve.freq -= (p->variant == V_SIEVEK || p->variant == V_LEN) ? 1 : obj->sieve.freq;
++    if (obj->queue.prev == NULL) {  // hand wraps
++      if (p->variant == V_SR) sr_recompute_watermark(p);
++      obj = p->q_tail;
++    } else obj = obj->queue.prev;
++  }
++  p->pointer = obj->queue.prev;
++  if (p->variant == V_GHOST) ghost_push(&p->ghost, obj->obj_id, (uint32_t)obj->obj_size, 0);
++  else if (p->variant == V_SR && (uint64_t)obj->misc.next_access_vtime > p->watermark)
++    ghost_push(&p->ghost, obj->obj_id, (uint32_t)obj->obj_size, (uint64_t)obj->misc.next_access_vtime);
++  remove_obj_from_list(&p->q_head, &p->q_tail, obj);
++  cache_evict_base(cache, obj, true);
++}
++
++static bool SV_get(cache_t *cache, const request_t *req) {
++  SV_params_t *p = cache->eviction_params;
++  p->vtime++;
++  return cache_get_base(cache, req);
++}
++
++static bool SV_remove(cache_t *cache, const obj_id_t obj_id) {
++  cache_obj_t *obj = hashtable_find_obj_id(cache->hashtable, obj_id);
++  if (obj == NULL) return false;
++  SV_remove_obj(cache, obj);
++  return true;
++}
++
++static cache_obj_t *SV_to_evict(cache_t *cache, const request_t *req) {
++  SV_params_t *p = cache->eviction_params;
++  return p->pointer == NULL ? p->q_tail : p->pointer;  // approximate (not used by the simulator loop)
++}
++
++static cache_t *SV_init_common(const common_cache_params_t ccache_params, const char *params_str,
++                               const char *name, int variant) {
++  cache_t *cache = cache_struct_init(name, ccache_params, params_str);
++  cache->cache_init = NULL; cache->cache_free = SV_free; cache->get = SV_get; cache->find = SV_find;
++  cache->insert = SV_insert; cache->evict = SV_evict; cache->remove = SV_remove; cache->to_evict = SV_to_evict;
++  cache->obj_md_size = 0;
++  SV_params_t *p = calloc(1, sizeof(SV_params_t));
++  cache->eviction_params = p; p->variant = variant; p->k = (variant == V_RAND) ? 15 : 2; p->len_dual = true;
++  if (params_str) {
++    char *dup = strdup(params_str), *rest = dup, *tok;
++    while ((tok = strsep(&rest, ",")) != NULL) {
++      while (*tok == ' ') tok++;
++      char *eq = strchr(tok, '='); if (!eq) continue; *eq = 0;
++      if (!strcasecmp(tok, "k") || !strcasecmp(tok, "K")) p->k = atoi(eq + 1);
++      else if (!strcasecmp(tok, "mode")) p->len_dual = strcasecmp(eq + 1, "mean") != 0;
++    }
++    free(dup);
++  }
++  if (variant == V_LEN) ids_init(&p->seen, 1 << 20);
++  if (variant == V_GHOST || variant == V_SR) ghost_init(&p->ghost, ccache_params.cache_size);
++  return cache;
++}
++
++cache_t *SieveK_init(const common_cache_params_t c, const char *s) { cache_t *x = SV_init_common(c, s, "SieveK", V_SIEVEK); x->cache_init = SieveK_init; return x; }
++cache_t *GhostSieve_init(const common_cache_params_t c, const char *s) { cache_t *x = SV_init_common(c, s, "GhostSieve", V_GHOST); x->cache_init = GhostSieve_init; return x; }
++cache_t *LenSieve_init(const common_cache_params_t c, const char *s) { cache_t *x = SV_init_common(c, s, "LenSieve", V_LEN); x->cache_init = LenSieve_init; return x; }
++cache_t *RandSieve_init(const common_cache_params_t c, const char *s) { cache_t *x = SV_init_common(c, s, "RandSieve", V_RAND); x->cache_init = RandSieve_init; return x; }
++cache_t *SRSieve_init(const common_cache_params_t c, const char *s) { cache_t *x = SV_init_common(c, s, "SRSieve", V_SR); x->cache_init = SRSieve_init; return x; }
++
++#ifdef __cplusplus
++}
++#endif
+diff --git a/libCacheSim/libCacheSim/cache/eviction/WTinyLFU.c b/libCacheSim/libCacheSim/cache/eviction/WTinyLFU.c
+index 42bf925..48f6c62 100644
+--- a/libCacheSim/libCacheSim/cache/eviction/WTinyLFU.c
++++ b/libCacheSim/libCacheSim/cache/eviction/WTinyLFU.c
+@@ -150,8 +150,19 @@ cache_t *WTinyLFU_init(const common_cache_params_t ccache_params,
+   params->req_local = new_request();
+   params->n_admit_bytes = 0;
+ 
+-  params->max_request_num =
+-      32 * params->main_cache->cache_size;  // sample size is 32
++  // course-project bug fix #6: the sketch was sized with entries = main-cache size in BYTES
++  // (the library's own CBF error message notes it should be divided by the average object size).
++  // For a byte-sized cache of 200 MB this allocated INT_MAX counters (8.6 GB) per cache and made
++  // runs swap for hours. Size it by the expected number of cached objects instead; the mean object
++  // size is passed by the driver in LCS_AVG_OBJ_SIZE (unset = 1 = original behaviour).
++  int64_t sketch_entries = params->main_cache->cache_size;
++  {
++    const char *aos = getenv("LCS_AVG_OBJ_SIZE");
++    double avg = aos ? atof(aos) : 1.0;
++    if (avg > 1.0) sketch_entries = (int64_t)(sketch_entries / avg) + 1;
++    if (sketch_entries < 16) sketch_entries = 16;
++  }
++  params->max_request_num = 32 * sketch_entries;  // sample size is 32
+ 
+   params->CBF =
+       (struct minimalIncrementCBF *)malloc(sizeof(struct minimalIncrementCBF));
+@@ -159,8 +170,7 @@ cache_t *WTinyLFU_init(const common_cache_params_t ccache_params,
+   params->CBF->ready = 0;
+ 
+   // TODO @ Ziyue: how to set entries and error rate?
+-  int ret = minimalIncrementCBF_init(params->CBF,
+-                                     params->main_cache->cache_size, 0.001);
++  int ret = minimalIncrementCBF_init(params->CBF, (int)sketch_entries, 0.001);
+   if (ret != 0) {
+     ERROR("CBF init failed\n");
+   }
+diff --git a/libCacheSim/libCacheSim/cache/eviction/fifo/ARC_SIEVE.c b/libCacheSim/libCacheSim/cache/eviction/fifo/ARC_SIEVE.c
+new file mode 100644
+index 0000000..683ea3b
+--- /dev/null
++++ b/libCacheSim/libCacheSim/cache/eviction/fifo/ARC_SIEVE.c
+@@ -0,0 +1,558 @@
++// Course project: SIEVE-paper turn-key hybrid ARC-SIEVE = libCacheSim LP_ARC with SIEVE replacing CLOCK in T1/T2
++//
++//  ARC_SIEVE cache replacement algorithm
++//  https://www.usenix.org/conference/fast-03/ARC_SIEVE-self-tuning-low-overhead-replacement-cache
++//
++//
++//  the LRU queues are replaced with FIFO or others
++//
++//
++//  libCacheSim
++//
++//  Created by Juncheng on 09/28/20.
++//  Copyright © 2020 Juncheng. All rights reserved.
++//
++
++#include <string.h>
++
++#include "../../../dataStructure/hashtable/hashtable.h"
++#include "../../../include/libCacheSim/evictionAlgo.h"
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++typedef struct ARC_SIEVE_params {
++  // L1_data is T1 in the paper, L1_ghost is B1 in the paper
++  cache_t *T1;
++  cache_t *B1;
++  cache_t *T2;
++  cache_t *B2;
++
++  double p;
++  bool curr_obj_in_L1_ghost;
++  bool curr_obj_in_L2_ghost;
++  int64_t vtime_last_req_in_ghost;
++  request_t *req_local;
++} ARC_SIEVE_params_t;
++
++// ***********************************************************************
++// ****                                                               ****
++// ****                   function declarations                       ****
++// ****                                                               ****
++// ***********************************************************************
++
++static void ARC_SIEVE_parse_params(cache_t *cache,
++                                const char *cache_specific_params);
++static void ARC_SIEVE_free(cache_t *cache);
++static bool ARC_SIEVE_get(cache_t *cache, const request_t *req);
++static cache_obj_t *ARC_SIEVE_find(cache_t *cache, const request_t *req,
++                                const bool update_cache);
++static cache_obj_t *ARC_SIEVE_insert(cache_t *cache, const request_t *req);
++static cache_obj_t *ARC_SIEVE_to_evict(cache_t *cache, const request_t *req);
++static void ARC_SIEVE_evict(cache_t *cache, const request_t *req);
++static bool ARC_SIEVE_remove(cache_t *cache, const obj_id_t obj_id);
++static int64_t ARC_SIEVE_get_occupied_byte(const cache_t *cache);
++static int64_t ARC_SIEVE_get_n_obj(const cache_t *cache);
++
++/* internal functions */
++
++/* this is the case IV in the paper */
++static void _ARC_SIEVE_evict_miss_on_all_queues(cache_t *cache,
++                                             const request_t *req);
++static void _ARC_SIEVE_replace(cache_t *cache, const request_t *req);
++static cache_obj_t *_ARC_SIEVE_to_evict_miss_on_all_queues(cache_t *cache,
++                                                        const request_t *req);
++static cache_obj_t *_ARC_SIEVE_to_replace(cache_t *cache, const request_t *req);
++
++static bool ARC_SIEVE_get_debug(cache_t *cache, const request_t *req);
++
++// ***********************************************************************
++// ****                                                               ****
++// ****                   end user facing functions                   ****
++// ****                                                               ****
++// ****                       init, free, get                         ****
++// ***********************************************************************
++
++/**
++ * @brief initialize the cache
++ *
++ * @param ccache_params some common cache parameters
++ * @param cache_specific_params cache specific parameters, see parse_params
++ * function or use -e "print" with the cachesim binary
++ */
++cache_t *ARC_SIEVE_init(const common_cache_params_t ccache_params,
++                     const char *cache_specific_params) {
++  cache_t *cache = cache_struct_init("ARC_SIEVE", ccache_params, cache_specific_params);
++  cache->cache_init = ARC_SIEVE_init;
++  cache->cache_free = ARC_SIEVE_free;
++  cache->get = ARC_SIEVE_get;
++  cache->find = ARC_SIEVE_find;
++  cache->insert = ARC_SIEVE_insert;
++  cache->evict = ARC_SIEVE_evict;
++  cache->remove = ARC_SIEVE_remove;
++  cache->to_evict = ARC_SIEVE_to_evict;
++  cache->can_insert = cache_can_insert_default;
++  cache->get_occupied_byte = ARC_SIEVE_get_occupied_byte;
++  cache->get_n_obj = ARC_SIEVE_get_n_obj;
++
++  if (ccache_params.consider_obj_metadata) {
++    // two pointer + ghost metadata
++    cache->obj_md_size = 8 * 2 + 8 * 3;
++  } else {
++    cache->obj_md_size = 0;
++  }
++
++  cache->eviction_params = my_malloc_n(ARC_SIEVE_params_t, 1);
++  ARC_SIEVE_params_t *params = (ARC_SIEVE_params_t *)(cache->eviction_params);
++  params->p = 0;
++
++  common_cache_params_t ccache_params_local = ccache_params;
++  params->T1 = Sieve_init(ccache_params_local, NULL);
++  params->B1 = LRU_init(ccache_params_local, NULL);
++  params->T2 = Sieve_init(ccache_params_local, NULL);
++  params->B2 = LRU_init(ccache_params_local, NULL);
++
++  params->curr_obj_in_L1_ghost = false;
++  params->curr_obj_in_L2_ghost = false;
++  params->vtime_last_req_in_ghost = -1;
++  params->req_local = new_request();
++
++  snprintf(cache->cache_name, CACHE_NAME_ARRAY_LEN, "LP-ARC-Clock");
++
++  return cache;
++}
++
++/**
++ * free resources used by this cache
++ *
++ * @param cache
++ */
++static void ARC_SIEVE_free(cache_t *cache) {
++  ARC_SIEVE_params_t *params = (ARC_SIEVE_params_t *)(cache->eviction_params);
++  params->T1->cache_free(params->T1);
++  params->T2->cache_free(params->T2);
++  params->B1->cache_free(params->B1);
++  params->B2->cache_free(params->B2);
++
++  free_request(params->req_local);
++  my_free(sizeof(ARC_SIEVE_params_t), params);
++  cache_struct_free(cache);
++}
++
++/**
++ * @brief this function is the user facing API
++ * it performs the following logic
++ *
++ * ```
++ * if obj in cache:
++ *    update_metadata
++ *    return true
++ * else:
++ *    if cache does not have enough space:
++ *        evict until it has space to insert
++ *    insert the object
++ *    return false
++ * ```
++ *
++ * @param cache
++ * @param req
++ * @return true if cache hit, false if cache miss
++ */
++static bool ARC_SIEVE_get(cache_t *cache, const request_t *req) {
++  // ARC_SIEVE_params_t *params = (ARC_SIEVE_params_t *)(cache->eviction_params);
++
++  return ARC_SIEVE_get_debug(cache, req);
++  // return cache_get_base(cache, req);
++}
++
++// ***********************************************************************
++// ****                                                               ****
++// ****       developer facing APIs (used by cache developer)         ****
++// ****                                                               ****
++// ***********************************************************************
++
++/**
++ * @brief find an object in the cache
++ *
++ * @param cache
++ * @param req
++ * @param update_cache whether to update the cache,
++ *  if true, the object is promoted
++ *  and if the object is expired, it is removed from the cache
++ * @return the object or NULL if not found
++ */
++static cache_obj_t *ARC_SIEVE_find(cache_t *cache, const request_t *req,
++                                const bool update_cache) {
++  ARC_SIEVE_params_t *params = (ARC_SIEVE_params_t *)(cache->eviction_params);
++
++  cache_obj_t *obj_t1 = params->T1->find(params->T1, req, false);
++  cache_obj_t *obj_t2 = params->T2->find(params->T2, req, false);
++  DEBUG_ASSERT(obj_t1 == NULL || obj_t2 == NULL);
++  cache_obj_t *obj = obj_t1 ? obj_t1 : obj_t2;
++
++  if (!update_cache) {
++    return obj;
++  }
++
++  cache_obj_t *obj_b1 = params->B1->find(params->B1, req, false);
++  cache_obj_t *obj_b2 = params->B2->find(params->B2, req, false);
++  DEBUG_ASSERT(obj_b1 == NULL || obj_b2 == NULL);
++  cache_obj_t *obj_ghost = obj_b1 ? obj_b1 : obj_b2;
++  DEBUG_ASSERT(obj == NULL || obj_ghost == NULL);
++
++  if (obj == NULL && obj_ghost == NULL) {
++    return NULL;
++  }
++
++  params->curr_obj_in_L1_ghost = false;
++  params->curr_obj_in_L2_ghost = false;
++
++  int64_t b1_size = params->B1->get_occupied_byte(params->B1);
++  int64_t b2_size = params->B2->get_occupied_byte(params->B2);
++
++  if (obj_ghost != NULL) {
++    params->vtime_last_req_in_ghost = cache->n_req;
++    // cache miss, but hit on thost
++    if (obj_b1 != NULL) {
++      params->curr_obj_in_L1_ghost = true;
++      // case II: x in L1_ghost
++      double delta = MAX((double)b2_size / b1_size, 1);
++      params->p = MIN(params->p + delta, cache->cache_size);
++      bool removed = params->B1->remove(params->B1, obj_b1->obj_id);
++      DEBUG_ASSERT(removed);
++    } else {
++      params->curr_obj_in_L2_ghost = true;
++      // case III: x in L2_ghost
++      double delta = MAX((double)b1_size / b2_size, 1);
++      params->p = MAX(params->p - delta, 0);
++      bool removed = params->B2->remove(params->B2, obj_b2->obj_id);
++      DEBUG_ASSERT(removed);
++    }
++  } else {
++    // cache hit, case I: x in L1_data or L2_data
++    if (obj_t1 != NULL) {
++      params->T1->remove(params->T1, obj_t1->obj_id);
++      params->T2->get(params->T2, req);
++      DEBUG_ASSERT(params->B2->find(params->B2, req, false) == NULL);
++    } else {
++      // move to LRU2 head
++      cache_obj_t *obj_tmp = params->T2->find(params->T2, req, true);
++      assert(obj_tmp == obj_t2);
++    }
++  }
++
++  return obj;
++}
++
++/**
++ * @brief insert an object into the cache,
++ * update the hash table and cache metadata
++ * this function assumes the cache has enough space
++ * eviction should be
++ * performed before calling this function
++ *
++ * @param cache
++ * @param req
++ * @return the inserted object
++ */
++static cache_obj_t *ARC_SIEVE_insert(cache_t *cache, const request_t *req) {
++  ARC_SIEVE_params_t *params = (ARC_SIEVE_params_t *)(cache->eviction_params);
++
++  cache_obj_t *obj = NULL;
++
++  if (params->vtime_last_req_in_ghost == cache->n_req &&
++      (params->curr_obj_in_L1_ghost || params->curr_obj_in_L2_ghost)) {
++    // insert to L2 data head
++    obj = params->T2->insert(params->T2, req);
++    DEBUG_ASSERT(params->B2->find(params->B2, req, false) == NULL);
++
++    params->curr_obj_in_L1_ghost = false;
++    params->curr_obj_in_L2_ghost = false;
++    params->vtime_last_req_in_ghost = -1;
++  } else {
++    // insert to L1 data head
++    obj = params->T1->insert(params->T1, req);
++  }
++
++  return obj;
++}
++
++/**
++ * @brief find the object to be evicted
++ * this function does not actually evict the object or update metadata
++ * not all eviction algorithms support this function
++ * because the eviction logic cannot be decoupled from finding eviction
++ * candidate, so use assert(false) if you cannot support this function
++ *
++ * @param cache the cache
++ * @return the object to be evicted
++ */
++static cache_obj_t *ARC_SIEVE_to_evict(cache_t *cache, const request_t *req) {
++  ARC_SIEVE_params_t *params = (ARC_SIEVE_params_t *)(cache->eviction_params);
++  cache->to_evict_candidate_gen_vtime = cache->n_req;
++  if (params->vtime_last_req_in_ghost == cache->n_req &&
++      (params->curr_obj_in_L1_ghost || params->curr_obj_in_L2_ghost)) {
++    cache->to_evict_candidate = _ARC_SIEVE_to_replace(cache, req);
++  } else {
++    cache->to_evict_candidate = _ARC_SIEVE_to_evict_miss_on_all_queues(cache, req);
++  }
++  return cache->to_evict_candidate;
++}
++
++/**
++ * @brief evict an object from the cache
++ * it needs to call cache_evict_base before returning
++ * which updates some metadata such as n_obj, occupied size, and hash table
++ *
++ * @param cache
++ * @param req not used
++ * @param evicted_obj if not NULL, return the evicted object to caller
++ */
++static void ARC_SIEVE_evict(cache_t *cache, const request_t *req) {
++  ARC_SIEVE_params_t *params = (ARC_SIEVE_params_t *)(cache->eviction_params);
++  if (params->vtime_last_req_in_ghost == cache->n_req &&
++      (params->curr_obj_in_L1_ghost || params->curr_obj_in_L2_ghost)) {
++    _ARC_SIEVE_replace(cache, req);
++  } else {
++    _ARC_SIEVE_evict_miss_on_all_queues(cache, req);
++  }
++  cache->to_evict_candidate_gen_vtime = -1;
++}
++
++/**
++ * @brief remove an object from the cache
++ * this is different from cache_evict because it is used to for user trigger
++ * remove, and eviction is used by the cache to make space for new objects
++ *
++ * it needs to call cache_remove_obj_base before returning
++ * which updates some metadata such as n_obj, occupied size, and hash table
++ *
++ * @param cache
++ * @param obj_id
++ * @return true if the object is removed, false if the object is not in the
++ * cache
++ */
++static bool ARC_SIEVE_remove(cache_t *cache, const obj_id_t obj_id) {
++  ARC_SIEVE_params_t *params = (ARC_SIEVE_params_t *)(cache->eviction_params);
++  bool removed = false;
++  removed |= params->T1->remove(params->T1, obj_id);
++  removed |= params->T2->remove(params->T2, obj_id);
++
++  return removed;
++}
++
++static int64_t ARC_SIEVE_get_occupied_byte(const cache_t *cache) {
++  ARC_SIEVE_params_t *params = (ARC_SIEVE_params_t *)(cache->eviction_params);
++  return params->T1->get_occupied_byte(params->T1) +
++         params->T2->get_occupied_byte(params->T2);
++}
++
++static int64_t ARC_SIEVE_get_n_obj(const cache_t *cache) {
++  ARC_SIEVE_params_t *params = (ARC_SIEVE_params_t *)(cache->eviction_params);
++  return params->T1->get_n_obj(params->T1) + params->T2->get_n_obj(params->T2);
++}
++
++// ***********************************************************************
++// ****                                                               ****
++// ****                  cache internal functions                     ****
++// ****                                                               ****
++// ***********************************************************************
++/* finding the eviction candidate in _ARC_SIEVE_replace but do not perform eviction
++ */
++static cache_obj_t *_ARC_SIEVE_to_replace(cache_t *cache, const request_t *req) {
++  ARC_SIEVE_params_t *params = (ARC_SIEVE_params_t *)(cache->eviction_params);
++
++  cache_obj_t *obj = NULL;
++  int64_t t1_size = params->T1->get_occupied_byte(params->T1);
++
++  if (t1_size > 0 && (t1_size > params->p ||
++                      (t1_size == params->p && params->curr_obj_in_L2_ghost))) {
++    // delete the LRU in L1 data, move to L1_ghost
++    obj = params->T1->to_evict(params->T1, req);
++  } else {
++    // delete the item in L2 data, move to L2_ghost
++    obj = params->T2->to_evict(params->T2, req);
++  }
++  DEBUG_ASSERT(obj != NULL);
++  return obj;
++}
++
++/* the REPLACE function in the paper */
++static void _ARC_SIEVE_replace(cache_t *cache, const request_t *req) {
++  ARC_SIEVE_params_t *params = (ARC_SIEVE_params_t *)(cache->eviction_params);
++
++  int64_t t1_size = params->T1->get_occupied_byte(params->T1);
++  int64_t t2_size = params->T2->get_occupied_byte(params->T2);
++
++  bool cond1 = t1_size > 0;
++  bool cond2 = t1_size > params->p;
++  bool cond3 = t1_size == params->p && params->curr_obj_in_L2_ghost;
++  bool cond4 = t2_size == 0;
++
++  if ((cond1 && (cond2 || cond3)) || cond4) {
++    // delete the LRU in L1 data, move to L1_ghost
++    cache_obj_t *obj = params->T1->to_evict(params->T1, req);
++    DEBUG_ASSERT(obj != NULL);
++    copy_cache_obj_to_request(params->req_local, obj);
++    bool in_g = params->B1->get(params->B1, params->req_local);
++    DEBUG_ASSERT(in_g == false);
++    params->T1->evict(params->T1, req);
++  } else {
++    // delete the item in L2 data, move to L2_ghost
++    cache_obj_t *obj = params->T2->to_evict(params->T2, req);
++    DEBUG_ASSERT(obj != NULL);
++    copy_cache_obj_to_request(params->req_local, obj);
++    bool in_g = params->B2->get(params->B2, params->req_local);
++    DEBUG_ASSERT(in_g == false);
++    params->T2->evict(params->T2, req);
++  }
++}
++
++/* finding the eviction candidate in _ARC_SIEVE_evict_miss_on_all_queues, but do
++ * not perform eviction */
++static cache_obj_t *_ARC_SIEVE_to_evict_miss_on_all_queues(cache_t *cache,
++                                                        const request_t *req) {
++  ARC_SIEVE_params_t *params = (ARC_SIEVE_params_t *)(cache->eviction_params);
++
++  int64_t t1_size = params->T1->get_occupied_byte(params->T1);
++  int64_t b1_size = params->B1->get_occupied_byte(params->B1);
++
++  int64_t incoming_size = req->obj_size + cache->obj_md_size;
++  if (t1_size + b1_size + incoming_size > cache->cache_size) {
++    // case A: L1 = T1 U B1 has exactly c pages
++    if (b1_size > 0) {
++      return _ARC_SIEVE_to_replace(cache, req);
++    } else {
++      // T1 >= c, L1 data size is too large, ghost is empty, so evict from L1
++      // data
++      return params->T1->to_evict(params->T1, req);
++    }
++  } else {
++    return _ARC_SIEVE_to_replace(cache, req);
++  }
++}
++
++/* this is the case IV in the paper */
++static void _ARC_SIEVE_evict_miss_on_all_queues(cache_t *cache,
++                                             const request_t *req) {
++  ARC_SIEVE_params_t *params = (ARC_SIEVE_params_t *)(cache->eviction_params);
++
++  int64_t t1_size = params->T1->get_occupied_byte(params->T1);
++  int64_t b1_size = params->B1->get_occupied_byte(params->B1);
++
++  int64_t incoming_size = req->obj_size + cache->obj_md_size;
++  if (t1_size + b1_size + incoming_size > cache->cache_size) {
++    // case A: L1 = T1 U B1 has exactly c pages
++    if (b1_size > 0) {
++      // if T1 < c (ghost is not empty),
++      // delete the LRU of the L1 ghost, and replace
++      // we do not use t1_size < cache->cache_size
++      // because it does not work for variable size objects
++      params->B1->evict(params->B1, req);
++      return _ARC_SIEVE_replace(cache, req);
++    } else {
++      // T1 >= c, L1 data size is too large, ghost is empty, so evict from L1
++      // data
++      return params->T1->evict(params->T1, req);
++    }
++  } else {
++    int64_t t2_size = params->T2->get_occupied_byte(params->T2);
++    DEBUG_ASSERT(t1_size + b1_size < cache->cache_size);
++    while (t1_size + b1_size + t2_size +
++               params->B2->get_occupied_byte(params->B2) >=
++           cache->cache_size * 2) {
++      // delete the LRU end of the L2 ghost
++      params->B2->evict(params->B2, req);
++    }
++    return _ARC_SIEVE_replace(cache, req);
++  }
++}
++
++// ***********************************************************************
++// ****                                                               ****
++// ****                parameter set up functions                     ****
++// ****                                                               ****
++// ***********************************************************************
++static const char *ARC_SIEVE_current_params(ARC_SIEVE_params_t *params) {
++  static __thread char params_str[128];
++  snprintf(params_str, 128, "\n");
++  return params_str;
++}
++
++static void ARC_SIEVE_parse_params(cache_t *cache,
++                                const char *cache_specific_params) {
++  ARC_SIEVE_params_t *params = (ARC_SIEVE_params_t *)(cache->eviction_params);
++
++  char *params_str = strdup(cache_specific_params);
++  char *old_params_str = params_str;
++  // char *end;
++
++  while (params_str != NULL && params_str[0] != '\0') {
++    /* different parameters are separated by comma,
++     * key and value are separated by = */
++    char *key = strsep((char **)&params_str, "=");
++    // char *value = strsep((char **)&params_str, ",");
++
++    // skip the white space
++    while (params_str != NULL && *params_str == ' ') {
++      params_str++;
++    }
++
++    if (strcasecmp(key, "print") == 0) {
++      printf("parameters: %s\n", ARC_SIEVE_current_params(params));
++      exit(0);
++    } else {
++      ERROR("%s does not have parameter %s\n", cache->cache_name, key);
++      exit(1);
++    }
++  }
++
++  free(old_params_str);
++}
++
++// ***********************************************************************
++// ****                                                               ****
++// ****                       debug functions                         ****
++// ****                                                               ****
++// ***********************************************************************
++static void print_cache(cache_t *cache) {
++  ARC_SIEVE_params_t *params = (ARC_SIEVE_params_t *)(cache->eviction_params);
++  printf("T1: ");
++  params->T1->print_cache(params->T1);
++  printf("T2: ");
++  params->T2->print_cache(params->T2);
++  printf("B1: ");
++  params->B1->print_cache(params->B1);
++  printf("B2: ");
++  params->B2->print_cache(params->B2);
++}
++
++static bool ARC_SIEVE_get_debug(cache_t *cache, const request_t *req) {
++  // ARC_SIEVE_params_t *params = (ARC_SIEVE_params_t *)(cache->eviction_params);
++
++  cache->n_req += 1;
++
++  // printf("%ld obj_id %ld: p %.2lf\n", cache->n_req, req->obj_id, params->p);
++  // print_cache(cache);
++  // printf("==================================\n");
++
++  cache_obj_t *obj = cache->find(cache, req, true);
++
++  if (obj != NULL) {
++    return true;
++  }
++
++  while (cache->get_occupied_byte(cache) + req->obj_size + cache->obj_md_size >
++         cache->cache_size) {
++    cache->evict(cache, req);
++  }
++
++  cache->insert(cache, req);
++
++  return false;
++}
++
++#ifdef __cplusplus
++}
++#endif
+diff --git a/libCacheSim/libCacheSim/cache/eviction/fifo/TwoQ_SIEVE.c b/libCacheSim/libCacheSim/cache/eviction/fifo/TwoQ_SIEVE.c
+new file mode 100644
+index 0000000..3fd1d3c
+--- /dev/null
++++ b/libCacheSim/libCacheSim/cache/eviction/fifo/TwoQ_SIEVE.c
+@@ -0,0 +1,382 @@
++// Course project: SIEVE-paper turn-key hybrid TwoQ-SIEVE = libCacheSim LP_TwoQ with SIEVE as the Am queue
++//
++//  Quick demotion + lazy promoition v1
++//
++//  20% Ain + ARC
++//  insert to ARC when evicting from Ain
++//
++//
++//  TwoQ_SIEVE.c
++//  libCacheSim
++//
++//  Created by Juncheng on 12/4/18.
++//  Copyright © 2018 Juncheng. All rights reserved.
++//
++
++#include "../../../dataStructure/hashtable/hashtable.h"
++#include "../../../include/libCacheSim/evictionAlgo.h"
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++typedef struct {
++  cache_t *Ain;
++  cache_t *Aout;
++  cache_t *Am;
++  bool hit_on_ghost;
++
++  int64_t Ain_cache_size;
++  int64_t Aout_cache_size;
++  int64_t Am_cache_size;
++  double Ain_size_ratio;
++  double Aout_size_ratio;
++  char Am_type[32];
++
++  request_t *req_local;
++} TwoQ_SIEVE_params_t;
++
++static const char *DEFAULT_CACHE_PARAMS =
++    "Ain-size-ratio=0.25,Aout-size-ratio=0.5";
++
++// ***********************************************************************
++// ****                                                               ****
++// ****                   function declarations                       ****
++// ****                                                               ****
++// ***********************************************************************
++cache_t *TwoQ_SIEVE_init(const common_cache_params_t ccache_params,
++                      const char *cache_specific_params);
++static void TwoQ_SIEVE_free(cache_t *cache);
++static bool TwoQ_SIEVE_get(cache_t *cache, const request_t *req);
++
++static cache_obj_t *TwoQ_SIEVE_find(cache_t *cache, const request_t *req,
++                                 const bool update_cache);
++static cache_obj_t *TwoQ_SIEVE_insert(cache_t *cache, const request_t *req);
++static cache_obj_t *TwoQ_SIEVE_to_evict(cache_t *cache, const request_t *req);
++static void TwoQ_SIEVE_evict(cache_t *cache, const request_t *req);
++static bool TwoQ_SIEVE_remove(cache_t *cache, const obj_id_t obj_id);
++static inline int64_t TwoQ_SIEVE_get_occupied_byte(const cache_t *cache);
++static inline int64_t TwoQ_SIEVE_get_n_obj(const cache_t *cache);
++static inline bool TwoQ_SIEVE_can_insert(cache_t *cache, const request_t *req);
++static void TwoQ_SIEVE_parse_params(cache_t *cache,
++                                 const char *cache_specific_params);
++
++// ***********************************************************************
++// ****                                                               ****
++// ****                   end user facing functions                   ****
++// ****                                                               ****
++// ***********************************************************************
++/**
++ * @brief initialize cache
++ *
++ * @param ccache_params some common cache parameters
++ * @param cache_specific_params cache specific parameters, see parse_params
++ * function or use -e "print" with the cachesim binary
++ */
++cache_t *TwoQ_SIEVE_init(const common_cache_params_t ccache_params,
++                      const char *cache_specific_params) {
++  cache_t *cache = cache_struct_init("TwoQ-SIEVE", ccache_params, cache_specific_params);
++  cache->cache_init = TwoQ_SIEVE_init;
++  cache->cache_free = TwoQ_SIEVE_free;
++  cache->get = TwoQ_SIEVE_get;
++  cache->find = TwoQ_SIEVE_find;
++  cache->insert = TwoQ_SIEVE_insert;
++  cache->evict = TwoQ_SIEVE_evict;
++  cache->remove = TwoQ_SIEVE_remove;
++  cache->to_evict = TwoQ_SIEVE_to_evict;
++  cache->get_n_obj = TwoQ_SIEVE_get_n_obj;
++  cache->get_occupied_byte = TwoQ_SIEVE_get_occupied_byte;
++  cache->can_insert = TwoQ_SIEVE_can_insert;
++
++  cache->obj_md_size = 0;
++
++  cache->eviction_params = malloc(sizeof(TwoQ_SIEVE_params_t));
++  memset(cache->eviction_params, 0, sizeof(TwoQ_SIEVE_params_t));
++  TwoQ_SIEVE_params_t *params = (TwoQ_SIEVE_params_t *)cache->eviction_params;
++  params->req_local = new_request();
++  params->hit_on_ghost = false;
++
++  TwoQ_SIEVE_parse_params(cache, DEFAULT_CACHE_PARAMS);
++  if (cache_specific_params != NULL) {
++    TwoQ_SIEVE_parse_params(cache, cache_specific_params);
++  }
++
++  params->Ain_cache_size = ccache_params.cache_size * params->Ain_size_ratio;
++  params->Aout_cache_size = ccache_params.cache_size * params->Aout_size_ratio;
++  params->Am_cache_size = ccache_params.cache_size - params->Ain_cache_size;
++
++  common_cache_params_t ccache_params_local = ccache_params;
++  ccache_params_local.cache_size = params->Ain_cache_size;
++  params->Ain = FIFO_init(ccache_params_local, NULL);
++
++  ccache_params_local.cache_size = params->Aout_cache_size;
++  params->Aout = FIFO_init(ccache_params_local, NULL);
++
++  ccache_params_local.cache_size = params->Am_cache_size;
++  // params->Am = LRU_init(ccache_params_local, NULL);
++  params->Am = Sieve_init(ccache_params_local, NULL);
++
++  snprintf(cache->cache_name, CACHE_NAME_ARRAY_LEN, "LP-TwoQ-Clock");
++
++  return cache;
++}
++
++/**
++ * free resources used by this cache
++ *
++ * @param cache
++ */
++static void TwoQ_SIEVE_free(cache_t *cache) {
++  TwoQ_SIEVE_params_t *params = (TwoQ_SIEVE_params_t *)cache->eviction_params;
++  free_request(params->req_local);
++  params->Ain->cache_free(params->Ain);
++  params->Aout->cache_free(params->Aout);
++  params->Am->cache_free(params->Am);
++  free(cache->eviction_params);
++  cache_struct_free(cache);
++}
++
++/**
++ * @brief this function is the user facing API
++ * it performs the following logic
++ *
++ * ```
++ * if obj in cache:
++ *    update_metadata
++ *    return true
++ * else:
++ *    if cache does not have enough space:
++ *        evict until it has space to insert
++ *    insert the object
++ *    return false
++ * ```
++ *
++ * @param cache
++ * @param req
++ * @return true if cache hit, false if cache miss
++ */
++static bool TwoQ_SIEVE_get(cache_t *cache, const request_t *req) {
++  TwoQ_SIEVE_params_t *params = (TwoQ_SIEVE_params_t *)cache->eviction_params;
++  DEBUG_ASSERT(params->Ain->get_occupied_byte(params->Ain) +
++                   params->Am->get_occupied_byte(params->Am) <=
++               cache->cache_size);
++  bool cache_hit = cache_get_base(cache, req);
++  return cache_hit;
++}
++
++// ***********************************************************************
++// ****                                                               ****
++// ****       developer facing APIs (used by cache developer)         ****
++// ****                                                               ****
++// ***********************************************************************
++/**
++ * @brief find an object in the cache
++ *
++ * @param cache
++ * @param req
++ * @param update_cache whether to update the cache,
++ *  if true, the object is promoted
++ *  and if the object is expired, it is removed from the cache
++ * @return the object or NULL if not found
++ */
++static cache_obj_t *TwoQ_SIEVE_find(cache_t *cache, const request_t *req,
++                                 const bool update_cache) {
++  TwoQ_SIEVE_params_t *params = (TwoQ_SIEVE_params_t *)cache->eviction_params;
++
++  cache_obj_t *obj = params->Ain->find(params->Ain, req, false);
++
++  // if update cache is false, we only check the Ain and Am
++  if (!update_cache) {
++    if (obj != NULL) {
++      return obj;
++    }
++    obj = params->Am->find(params->Am, req, false);
++    if (obj != NULL) {
++      return obj;
++    }
++    return NULL;
++  }
++
++  /* update cache is true from now */
++  params->hit_on_ghost = false;
++  if (obj != NULL) {
++    return obj;
++  }
++
++  if (params->Aout->remove(params->Aout, req->obj_id)) {
++    // if object in Aout, remove will return true
++    params->hit_on_ghost = true;
++  }
++
++  obj = params->Am->find(params->Am, req, update_cache);
++
++  return obj;
++}
++
++/**
++ * @brief insert an object into the cache,
++ * update the hash table and cache metadata
++ * this function assumes the cache has enough space
++ * eviction should be
++ * performed before calling this function
++ *
++ * @param cache
++ * @param req
++ * @return the inserted object
++ */
++static cache_obj_t *TwoQ_SIEVE_insert(cache_t *cache, const request_t *req) {
++  TwoQ_SIEVE_params_t *params = (TwoQ_SIEVE_params_t *)cache->eviction_params;
++  cache_obj_t *obj = NULL;
++
++  if (params->hit_on_ghost) {
++    /* insert into the ARC */
++    params->hit_on_ghost = false;
++    params->Am->get(params->Am, req);
++  } else {
++    /* insert into the Ain */
++    obj = params->Ain->insert(params->Ain, req);
++  }
++  return obj;
++}
++
++/**
++ * @brief find the object to be evicted
++ * this function does not actually evict the object or update metadata
++ * not all eviction algorithms support this function
++ * because the eviction logic cannot be decoupled from finding eviction
++ * candidate, so use assert(false) if you cannot support this function
++ *
++ * @param cache the cache
++ * @return the object to be evicted
++ */
++static cache_obj_t *TwoQ_SIEVE_to_evict(cache_t *cache, const request_t *req) {
++  assert(false);
++  return NULL;
++}
++
++/**
++ * @brief evict an object from the cache
++ * it needs to call cache_evict_base before returning
++ * which updates some metadata such as n_obj, occupied size, and hash table
++ *
++ * @param cache
++ * @param req not used
++ * @param evicted_obj if not NULL, return the evicted object to caller
++ */
++static void TwoQ_SIEVE_evict(cache_t *cache, const request_t *req) {
++  TwoQ_SIEVE_params_t *params = (TwoQ_SIEVE_params_t *)cache->eviction_params;
++
++  cache_t *Ain = params->Ain;
++  cache_t *Aout = params->Aout;
++  cache_t *Am = params->Am;
++
++  if (Ain->get_occupied_byte(Ain) > params->Ain_cache_size) {
++    // evict from Ain cache
++    cache_obj_t *obj = Ain->to_evict(Ain, req);
++    assert(obj != NULL);
++    // need to copy the object before it is evicted
++    copy_cache_obj_to_request(params->req_local, obj);
++    Aout->get(Aout, params->req_local);
++    Ain->evict(Ain, req);
++  } else {
++    // // evict from Am and insert into Aout
++    // cache_obj_t *obj = Am->to_evict(Ain, req);
++    // assert(obj != NULL);
++    // // need to copy the object before it is evicted
++    // copy_cache_obj_to_request(params->req_local, obj);
++    // Aout->get(Aout, params->req_local);
++    // evict from Am
++    Am->evict(Am, req);
++  }
++}
++
++/**
++ * @brief remove an object from the cache
++ * this is different from cache_evict because it is used to for user trigger
++ * remove, and eviction is used by the cache to make space for new objects
++ *
++ * it needs to call cache_remove_obj_base before returning
++ * which updates some metadata such as n_obj, occupied size, and hash table
++ *
++ * @param cache
++ * @param obj_id
++ * @return true if the object is removed, false if the object is not in the
++ * cache
++ */
++static bool TwoQ_SIEVE_remove(cache_t *cache, const obj_id_t obj_id) {
++  TwoQ_SIEVE_params_t *params = (TwoQ_SIEVE_params_t *)cache->eviction_params;
++  bool removed = false;
++  removed = removed || params->Ain->remove(params->Ain, obj_id);
++  removed = removed || params->Aout->remove(params->Aout, obj_id);
++  removed = removed || params->Am->remove(params->Am, obj_id);
++
++  return removed;
++}
++
++static inline int64_t TwoQ_SIEVE_get_occupied_byte(const cache_t *cache) {
++  TwoQ_SIEVE_params_t *params = (TwoQ_SIEVE_params_t *)cache->eviction_params;
++  return params->Ain->get_occupied_byte(params->Ain) +
++         params->Am->get_occupied_byte(params->Am);
++}
++
++static inline int64_t TwoQ_SIEVE_get_n_obj(const cache_t *cache) {
++  TwoQ_SIEVE_params_t *params = (TwoQ_SIEVE_params_t *)cache->eviction_params;
++  return params->Ain->get_n_obj(params->Ain) +
++         params->Am->get_n_obj(params->Am);
++}
++
++static inline bool TwoQ_SIEVE_can_insert(cache_t *cache, const request_t *req) {
++  TwoQ_SIEVE_params_t *params = (TwoQ_SIEVE_params_t *)cache->eviction_params;
++
++  return req->obj_size <= params->Ain->cache_size;
++}
++
++// ***********************************************************************
++// ****                                                               ****
++// ****                parameter set up functions                     ****
++// ****                                                               ****
++// ***********************************************************************
++static const char *TwoQ_SIEVE_current_params(TwoQ_SIEVE_params_t *params) {
++  static __thread char params_str[128];
++  snprintf(params_str, 128, "Ain-size-ratio=%.2lf,Aout-size-ratio=%.2lf\n",
++           params->Ain_size_ratio, params->Aout_size_ratio);
++  return params_str;
++}
++
++static void TwoQ_SIEVE_parse_params(cache_t *cache,
++                                 const char *cache_specific_params) {
++  TwoQ_SIEVE_params_t *params = (TwoQ_SIEVE_params_t *)(cache->eviction_params);
++
++  char *params_str = strdup(cache_specific_params);
++  char *old_params_str = params_str;
++
++  while (params_str != NULL && params_str[0] != '\0') {
++    /* different parameters are separated by comma,
++     * key and value are separated by = */
++    char *key = strsep((char **)&params_str, "=");
++    char *value = strsep((char **)&params_str, ",");
++
++    // skip the white space
++    while (params_str != NULL && *params_str == ' ') {
++      params_str++;
++    }
++
++    if (strcasecmp(key, "Ain-size-ratio") == 0) {
++      params->Ain_size_ratio = strtod(value, NULL);
++    } else if (strcasecmp(key, "Aout-size-ratio") == 0) {
++      params->Aout_size_ratio = strtod(value, NULL);
++    } else if (strcasecmp(key, "print") == 0) {
++      printf("parameters: %s\n", TwoQ_SIEVE_current_params(params));
++      exit(0);
++    } else {
++      ERROR("%s does not have parameter %s\n", cache->cache_name, key);
++      exit(1);
++    }
++  }
++
++  free(old_params_str);
++}
++
++#ifdef __cplusplus
++}
++#endif
+diff --git a/libCacheSim/libCacheSim/include/libCacheSim/evictionAlgo.h b/libCacheSim/libCacheSim/include/libCacheSim/evictionAlgo.h
+index 3158900..3b87224 100644
+--- a/libCacheSim/libCacheSim/include/libCacheSim/evictionAlgo.h
++++ b/libCacheSim/libCacheSim/include/libCacheSim/evictionAlgo.h
+@@ -163,6 +163,36 @@ cache_t *LRU_Belady_init(const common_cache_params_t ccache_params,
+ cache_t *FIFO_Belady_init(const common_cache_params_t ccache_params,
+                           const char *cache_specific_params);
+ 
++cache_t *SieveK_init(const common_cache_params_t ccache_params,
++                       const char *cache_specific_params);
++
++cache_t *GhostSieve_init(const common_cache_params_t ccache_params,
++                       const char *cache_specific_params);
++
++cache_t *LenSieve_init(const common_cache_params_t ccache_params,
++                       const char *cache_specific_params);
++
++cache_t *RandSieve_init(const common_cache_params_t ccache_params,
++                       const char *cache_specific_params);
++
++cache_t *SRSieve_init(const common_cache_params_t ccache_params,
++                       const char *cache_specific_params);
++
++cache_t *SieveMT_init(const common_cache_params_t ccache_params,
++                       const char *cache_specific_params);
++
++cache_t *SieveGuard_init(const common_cache_params_t ccache_params,
++                       const char *cache_specific_params);
++
++cache_t *ARC_SIEVE_init(const common_cache_params_t ccache_params,
++                       const char *cache_specific_params);
++
++cache_t *TwoQ_SIEVE_init(const common_cache_params_t ccache_params,
++                       const char *cache_specific_params);
++
++cache_t *SieveTTL_init(const common_cache_params_t ccache_params,
++                       const char *cache_specific_params);
++
+ cache_t *Sieve_init(const common_cache_params_t ccache_params,
+                     const char *cache_specific_params);
+ 
+diff --git a/libCacheSim/libCacheSim/traceReader/generalReader/binary.c b/libCacheSim/libCacheSim/traceReader/generalReader/binary.c
+index 78571eb..861c44d 100644
+--- a/libCacheSim/libCacheSim/traceReader/generalReader/binary.c
++++ b/libCacheSim/libCacheSim/traceReader/generalReader/binary.c
+@@ -234,7 +234,7 @@ int binary_read_one_req(reader_t *reader, request_t *req) {
+     req->op = read_data(start + params->op_offset, params->op_format);
+   }
+ 
+-#ifdef ENABLE_TTL
++#ifdef SUPPORT_TTL
+   /* read ttl */
+   if (params->ttl_field_idx > 0) {
+     req->ttl = read_data(start + params->ttl_offset, params->ttl_format);
